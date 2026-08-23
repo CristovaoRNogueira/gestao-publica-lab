@@ -17,7 +17,12 @@ class PlatformTenantController extends Controller
     {
         \Illuminate\Support\Facades\Gate::authorize('platform.tenants.view');
 
+        $search = $request->query('search');
+
         $tenants = Tenant::query()
+            ->when($search, function ($query, $search) {
+                $query->where('name', 'like', '%' . $search . '%');
+            })
             ->withCount(['memberships as active_members_count' => function ($query) {
                 $query->where('is_active', true);
             }])
@@ -25,7 +30,10 @@ class PlatformTenantController extends Controller
             ->get();
 
         return Inertia::render('Platform/Tenant/Index', [
-            'tenants' => $tenants
+            'tenants' => $tenants,
+            'filters' => [
+                'search' => $search,
+            ],
         ]);
     }
 
@@ -56,5 +64,18 @@ class PlatformTenantController extends Controller
         $service->execute($tenant, $request->validated('is_active'));
 
         return back()->with('success', 'Status do Tenant atualizado com sucesso.');
+    }
+
+    public function update(Request $request, Tenant $tenant): RedirectResponse
+    {
+        \Illuminate\Support\Facades\Gate::authorize('platform.tenants.manage', $tenant);
+
+        $validated = $request->validate([
+            'name' => ['required', 'string', 'max:255'],
+        ]);
+
+        $tenant->update(['name' => $validated['name']]);
+
+        return back()->with('success', 'Nome do Tenant atualizado com sucesso.');
     }
 }

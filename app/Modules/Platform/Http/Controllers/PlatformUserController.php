@@ -19,17 +19,27 @@ class PlatformUserController extends Controller
     {
         Gate::authorize('platform.users.view');
 
+        $search = $request->query('search');
+
         $users = User::query()
+            ->when($search, function ($query, $search) {
+                $query->where('name', 'like', '%' . $search . '%')
+                      ->orWhere('email', 'like', '%' . $search . '%');
+            })
             ->withCount([
                 'memberships as active_memberships_count' => function ($query) {
                     $query->where('status', \App\Modules\Tenancy\Models\Membership::STATUS_ACTIVE);
                 }
             ])
             ->orderBy('name')
-            ->paginate(15);
+            ->paginate(15)
+            ->withQueryString();
 
         return Inertia::render('Platform/User/Index', [
             'users' => $users,
+            'filters' => [
+                'search' => $search,
+            ],
         ]);
     }
 
