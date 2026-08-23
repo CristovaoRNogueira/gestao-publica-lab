@@ -41,6 +41,10 @@ Route::middleware('auth')->group(function () {
     // Public global routes (but require auth)
     Route::post('invites/{token}', [\App\Modules\Tenancy\Http\Controllers\AcceptInvitationController::class, 'accept'])->name('invites.accept');
 
+    Route::get('/profile', [\App\Http\Controllers\ProfileController::class, 'edit'])->name('profile.edit');
+    Route::patch('/profile', [\App\Http\Controllers\ProfileController::class, 'update'])->name('profile.update');
+    Route::patch('/profile/password', [\App\Http\Controllers\ProfileController::class, 'updatePassword'])->name('profile.password.update');
+
     Route::middleware(['auth'])->prefix('platform')->name('platform.')->group(function () {
         Route::get('tenants', [\App\Modules\Platform\Http\Controllers\PlatformTenantController::class, 'index'])->name('tenants.index');
         Route::get('tenants/{tenant}', [\App\Modules\Platform\Http\Controllers\PlatformTenantController::class, 'show'])->name('tenants.show');
