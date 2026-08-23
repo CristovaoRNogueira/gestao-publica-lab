@@ -76,10 +76,14 @@ jobs:
         DB_USERNAME: gestao_publica_lab
         DB_PASSWORD: password
 
+    - name: Verify PHP Version
+      run: php -v
+
     - name: Execute tests
       run: php artisan test
       env:
         APP_ENV: testing
+        APP_DEBUG: true
         DB_CONNECTION: pgsql
         DB_HOST: 127.0.0.1
         DB_PORT: 5432
