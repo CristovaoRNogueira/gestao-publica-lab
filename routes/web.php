@@ -62,6 +62,9 @@ Route::middleware('auth')->group(function () {
         Route::post('invitations', [\App\Modules\Tenancy\Http\Controllers\InvitationController::class, 'store'])->name('invitations.store');
         Route::post('invitations/{invitation}/resend', [\App\Modules\Tenancy\Http\Controllers\InvitationController::class, 'resend'])->name('invitations.resend');
         Route::patch('invitations/{invitation}/revoke', [\App\Modules\Tenancy\Http\Controllers\InvitationController::class, 'revoke'])->name('invitations.revoke');
+
+        Route::get('/settings/organization', [\App\Modules\Tenancy\Http\Controllers\TenantSettingsController::class, 'edit'])->name('organization.settings.edit');
+        Route::patch('/settings/organization', [\App\Modules\Tenancy\Http\Controllers\TenantSettingsController::class, 'update'])->name('organization.settings.update');
     });
 
     Route::middleware(['auth', \App\Modules\Tenancy\Middleware\ResolveTenant::class])->group(function () {
