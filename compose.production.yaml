@@ -8,11 +8,15 @@ services:
     env_file: !override
       - path: .env
         required: false
+    environment: !override
+      APP_URL: ${APP_URL}
     volumes: !override
       - workspace_storage:/workspaces/gestao-publica-lab/storage/app/public
       - workspace_logs:/workspaces/gestao-publica-lab/storage/logs
       - workspace_public:/workspaces/gestao-publica-lab/public
     depends_on:
+      storage-init:
+        condition: service_completed_successfully
       postgres:
         condition: service_healthy
       valkey:
@@ -24,8 +28,11 @@ services:
       - "443:443"
     volumes: !override
       - workspace_public:/workspaces/gestao-publica-lab/public:ro
+      - workspace_storage:/workspaces/gestao-publica-lab/storage/app/public:ro
       - ./docker/nginx/default.prod.conf:/etc/nginx/conf.d/default.conf:ro
     depends_on:
+      storage-init:
+        condition: service_completed_successfully
       workspace:
         condition: service_healthy
 
@@ -49,10 +56,14 @@ services:
     env_file: !override
       - path: .env
         required: false
+    environment: !override
+      APP_URL: ${APP_URL}
     volumes: !override
       - workspace_storage:/workspaces/gestao-publica-lab/storage/app/public
       - workspace_logs:/workspaces/gestao-publica-lab/storage/logs
     depends_on:
+      storage-init:
+        condition: service_completed_successfully
       postgres:
         condition: service_healthy
       valkey:
@@ -69,10 +80,14 @@ services:
     env_file: !override
       - path: .env
         required: false
+    environment: !override
+      APP_URL: ${APP_URL}
     volumes: !override
       - workspace_storage:/workspaces/gestao-publica-lab/storage/app/public
       - workspace_logs:/workspaces/gestao-publica-lab/storage/logs
     depends_on:
+      storage-init:
+        condition: service_completed_successfully
       postgres:
         condition: service_healthy
       valkey:
@@ -85,6 +100,16 @@ services:
     # Completely disable mailpit in production
     profiles:
       - donotstart
+
+  storage-init:
+    image: alpine:3
+    command: >
+      sh -c "chown -R 33:33 /workspaces/gestao-publica-lab/storage/app/public &&
+             ln -snf ../storage/app/public /workspaces/gestao-publica-lab/public/storage &&
+             chown -h 33:33 /workspaces/gestao-publica-lab/public/storage"
+    volumes:
+      - workspace_storage:/workspaces/gestao-publica-lab/storage/app/public
+      - workspace_public:/workspaces/gestao-publica-lab/public
 
 volumes:
   workspace_public:
