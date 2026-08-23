@@ -54,6 +54,7 @@ class HandleInertiaRequests extends Middleware
                     'id' => $resolved->tenant->id,
                     'name' => $resolved->tenant->name,
                     'slug' => $resolved->tenant->slug,
+                    'logo_url' => $resolved->tenant->logo_path ? \Illuminate\Support\Facades\Storage::disk('public')->url($resolved->tenant->logo_path) : null,
                 ];
                 $capabilities = $resolved->membership->roles
                     ->flatMap->permissions

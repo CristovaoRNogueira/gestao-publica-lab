@@ -12,7 +12,7 @@ class Tenant extends Model
 {
     use HasFactory;
 
-    protected $fillable = ['name', 'slug', 'is_active', 'timezone'];
+    protected $fillable = ['name', 'slug', 'is_active', 'timezone', 'logo_path'];
 
     protected function casts(): array
     {

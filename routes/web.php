@@ -65,6 +65,8 @@ Route::middleware('auth')->group(function () {
 
         Route::get('/settings/organization', [\App\Modules\Tenancy\Http\Controllers\TenantSettingsController::class, 'edit'])->name('organization.settings.edit');
         Route::patch('/settings/organization', [\App\Modules\Tenancy\Http\Controllers\TenantSettingsController::class, 'update'])->name('organization.settings.update');
+        Route::post('/settings/organization/logo', [\App\Modules\Tenancy\Http\Controllers\TenantSettingsController::class, 'updateLogo'])->name('organization.settings.logo.update');
+        Route::delete('/settings/organization/logo', [\App\Modules\Tenancy\Http\Controllers\TenantSettingsController::class, 'destroyLogo'])->name('organization.settings.logo.destroy');
     });
 
     Route::middleware(['auth', \App\Modules\Tenancy\Middleware\ResolveTenant::class])->group(function () {

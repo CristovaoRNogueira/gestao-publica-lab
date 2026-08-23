@@ -45,4 +45,40 @@ class TenantSettingsController extends Controller
 
         return redirect()->route('organization.settings.edit')->with('success', 'Configurações da organização atualizadas com sucesso.');
     }
+
+    public function updateLogo(Request $request, TenantContext $tenantContext): RedirectResponse
+    {
+        abort_unless($tenantContext->getMembership()?->hasPermission(PermissionSlug::ORGANIZATION_SCOPE_GLOBAL->value), 403);
+
+        $request->validate([
+            'logo' => ['required', 'image', 'mimes:jpeg,png,jpg,webp', 'max:2048'],
+        ]);
+
+        $tenant = $tenantContext->getTenant();
+        $file = $request->file('logo');
+        $path = $file->store("tenants/{$tenant->id}/logo", 'public');
+
+        if ($tenant->logo_path) {
+            \Illuminate\Support\Facades\Storage::disk('public')->delete($tenant->logo_path);
+        }
+
+        $tenant->update(['logo_path' => $path]);
+
+        return redirect()->route('organization.settings.edit')->with('success', 'Logo da organização atualizada com sucesso.');
+    }
+
+    public function destroyLogo(TenantContext $tenantContext): RedirectResponse
+    {
+        abort_unless($tenantContext->getMembership()?->hasPermission(PermissionSlug::ORGANIZATION_SCOPE_GLOBAL->value), 403);
+
+        $tenant = $tenantContext->getTenant();
+
+        if ($tenant->logo_path) {
+            \Illuminate\Support\Facades\Storage::disk('public')->delete($tenant->logo_path);
+            $tenant->update(['logo_path' => null]);
+            return redirect()->route('organization.settings.edit')->with('success', 'Logo da organização removida com sucesso.');
+        }
+
+        return redirect()->route('organization.settings.edit');
+    }
 }
