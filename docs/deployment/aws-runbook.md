@@ -14,6 +14,14 @@ Before the first deploy, prepare the server environment:
 - `SESSION_SECURE_COOKIE=true` (Must be enabled when HTTPS is active).
 - `APP_KEY` must be generated.
 
+### Database Bootstrap (First Deploy Only)
+After the very first deployment, the database schema will be created but catalogs will be empty. Run the following idempotent seeders to populate the required catalogs. Do NOT run the default DatabaseSeeder in production as it creates demonstration users.
+
+```bash
+docker compose -f compose.yaml -f compose.production.yaml exec -T workspace php artisan db:seed --class=PermissionCatalogSeeder --force
+docker compose -f compose.yaml -f compose.production.yaml exec -T workspace php artisan db:seed --class=PlatformPermissionCatalogSeeder --force
+```
+
 ## 2. Deploy
 To deploy a new version from the main branch:
 ```bash
