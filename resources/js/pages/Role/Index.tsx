@@ -1,6 +1,7 @@
 import { Head, Link, useForm, usePage } from '@inertiajs/react';
 import { AppLayout } from '../../layouts/AppLayout';
 import { FormEvent } from 'react';
+import { EmptyState } from '../../components/ui/EmptyState';
 
 interface Role {
     id: number;
@@ -121,6 +122,19 @@ export default function Index({ roles, flash }: PageProps) {
                                             ))}
                                         </tbody>
                                     </table>
+                                    {roles.data.length === 0 && (
+                                        <div className="p-6 bg-white">
+                                            <EmptyState
+                                                title="Nenhuma função encontrada"
+                                                description="Não há funções registradas no momento."
+                                                icon={
+                                                    <svg className="mx-auto h-12 w-12 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
+                                                    </svg>
+                                                }
+                                            />
+                                        </div>
+                                    )}
                                 </div>
                             </div>
                         </div>
