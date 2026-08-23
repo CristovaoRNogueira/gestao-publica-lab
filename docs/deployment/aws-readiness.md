@@ -18,14 +18,13 @@ O desenvolvimento utiliza a stack conteinerizada através do `compose.yaml`:
 - `nginx`: Servidor web reverso de desenvolvimento.
 - `worker`: Instância secundária do workspace focada em `php artisan queue:work`.
 
-## Lacunas de produção
-O sistema **ainda não está pronto para o deploy imediato** e existem fatores bloqueantes (P0) e altamente recomendados (P1):
-- **[P0] Redis:** Variáveis de ambiente configuradas no `.env.example` utilizam driver `database` para Sessions, Queue e Cache. É imperativo corrigir para usar o Valkey/Redis provisionado.
-- **[P0] Queue:** Necessário documentar e configurar a supervisão/restart do worker de produção.
-- **[P0] Scheduler:** Necessário documentar a forma de execução em produção no Lightsail.
-- **[P0] HTTPS:** Obrigatório para primeira implantação avaliar Let's Encrypt/Certbot diretamente no host/proxy.
-- **[P0] Backup:** O backup do PostgreSQL deve ser externo ao filesystem principal da instância.
-- **[P1] CI/CD:** A ausência não é impedimento absoluto, porém CI é altamente recomendado antes do primeiro deploy. CD classificado como P1 para evolução ágil.
+## Lacunas de produção (Resolvidas Localmente)
+O sistema foi preparado localmente para *production-like*. As seguintes pendências foram superadas:
+- **Redis:** Acesso validado ao Redis/Valkey para gerir sessões, cache e filas (eliminando dependência do banco relacional).
+- **HTTPS:** Configuração TLS (`TrustProxies`) adaptada para o proxy reverso de produção.
+- **Backup:** Comando nativo (`app:backup-db`) e cronograma criado para geração isolada de dump do Postgres em formato comprimido.
+- **CI/CD:** Pipeline configurada no GitHub Actions (`.github/workflows/ci.yml`) para testes e build automatizado.
+- **Scheduler e Queue:** Serviços devidamente configurados no `compose.yaml` sob o profile `worker` e `restart: unless-stopped`.
 
 ## Arquitetura AWS recomendada
 A opção que reflete o **menor custo razoável** para o primeiro deploy é a implantação via **Amazon Lightsail (Single ou Multi-Instance) + Docker**.
@@ -100,10 +99,10 @@ Checklist mínima mandatória após o primeiro deploy HTTPS e DNS apontado:
 
 ## Decisão final
 
-**NÃO PROVISIONAR AWS AINDA.**
+**PODEMOS COMEÇAR A IMPLEMENTAÇÃO AWS?**
+
+**AWAITING HOMOLOGATION**
 
 **Justificativa:**
-Primeiro corrigir as lacunas P0 de produção localmente e validar um ambiente *production-like*. A estrutura atual ainda esconde dívidas de configuração em `.env` e supervisão (Workers, Schedulers e Drivers).
-
-Após essas correções, a trilha oficial deverá ser:
-`Production Readiness → CI → Smoke Tests → Provisionamento Lightsail → Deploy.`
+A infraestrutura interna `production-like` foi totalmente concebida localmente: `worker` e `scheduler` orquestrados sem invadir o `dev`, `.env` padronizado para nuvem (redirecionando a malha de `CACHE`, `SESSION` e `QUEUE` pro Valkey persistente), Middleware escudando os `Trust Proxies`, além de script blindado para geração de Backup em Database.
+Falta apenas a homologação manual deste ambiente consolidado antes de acionar a máquina do AWS Lightsail.

@@ -118,6 +118,7 @@ services:
     volumes: *workspace-volumes
     networks:
       - application
+    restart: unless-stopped
     depends_on:
       postgres:
         condition: service_healthy
@@ -125,6 +126,27 @@ services:
         condition: service_healthy
       mailpit:
         condition: service_started
+    profiles:
+      - worker
+
+  scheduler:
+    build:
+      context: .
+      dockerfile: docker/workspace/Dockerfile
+    env_file:
+      - path: ./docker/.env
+        required: false
+    environment: *workspace-env
+    command: ["php", "artisan", "schedule:work"]
+    volumes: *workspace-volumes
+    networks:
+      - application
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+      valkey:
+        condition: service_healthy
     profiles:
       - worker
 
