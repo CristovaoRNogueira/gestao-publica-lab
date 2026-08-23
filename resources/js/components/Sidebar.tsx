@@ -1,4 +1,4 @@
-import { Link } from '@inertiajs/react';
+import { Link, usePage } from '@inertiajs/react';
 
 interface SidebarProps {
     isOpen: boolean;
@@ -8,6 +8,9 @@ interface SidebarProps {
 }
 
 export function Sidebar({ isOpen, setIsOpen, capabilities, currentPath }: SidebarProps) {
+    const { auth } = usePage<any>().props;
+    const logoUrl = auth.tenant?.logo_url;
+
     const isGlobalContext = currentPath === '/access-denied' || currentPath === '/pending-approval' || currentPath === '/onboarding';
 
     const navItems = [
@@ -120,8 +123,12 @@ export function Sidebar({ isOpen, setIsOpen, capabilities, currentPath }: Sideba
                 transform transition-transform duration-300 ease-in-out lg:static lg:translate-x-0
                 ${isOpen ? 'translate-x-0' : '-translate-x-full'}
             `}>
-                <div className="flex items-center justify-center h-16 border-b border-gray-200 dark:border-gray-700">
-                    <span className="text-lg font-bold text-gray-900 dark:text-white">GPLab</span>
+                <div className="flex items-center justify-center h-16 border-b border-gray-200 dark:border-gray-700 overflow-hidden">
+                    {logoUrl ? (
+                        <img src={logoUrl} alt="Logo" className="max-h-12 max-w-full object-contain p-2" />
+                    ) : (
+                        <span className="text-lg font-bold text-gray-900 dark:text-white">GPLab</span>
+                    )}
                 </div>
 
                 <div className="overflow-y-auto overflow-x-hidden flex-grow">
