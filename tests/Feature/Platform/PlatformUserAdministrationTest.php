@@ -25,7 +25,7 @@ class PlatformUserAdministrationTest extends TestCase
 
     private function createPlatformAdmin(array $permissions = []): User
     {
-        $admin = User::factory()->create();
+        $admin = User::factory()->create(['name' => 'Platform Admin', 'email' => 'admin@platform.test']);
         $role = PlatformRole::create(['name' => 'Admin Test', 'slug' => 'admin-test']);
 
         $permissionIds = PlatformPermission::whereIn('slug', $permissions)->pluck('id');

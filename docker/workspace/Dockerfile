@@ -15,11 +15,18 @@ RUN apt-get update \
         libpq-dev \
         libsqlite3-dev \
         unzip \
+        gnupg2 \
+        wget \
+        lsb-release \
+    && mkdir -p /etc/apt/keyrings \
+    && wget --quiet -O - https://www.postgresql.org/media/keys/ACCC4CF8.asc | gpg --dearmor -o /etc/apt/keyrings/postgresql.gpg \
+    && echo "deb [signed-by=/etc/apt/keyrings/postgresql.gpg] http://apt.postgresql.org/pub/repos/apt/ bookworm-pgdg main" > /etc/apt/sources.list.d/pgdg.list \
+    && apt-get update \
     && docker-php-ext-install pdo_pgsql pdo_sqlite \
     && pecl install redis-6.3.0 \
     && docker-php-ext-enable redis \
     && apt-get purge -y --auto-remove $PHPIZE_DEPS libpq-dev libsqlite3-dev \
-    && apt-get install -y --no-install-recommends libpq5 \
+    && apt-get install -y --no-install-recommends postgresql-client-18 \
     && rm -rf /var/lib/apt/lists/* /tmp/pear
 
 COPY --from=composer /usr/bin/composer /usr/local/bin/composer

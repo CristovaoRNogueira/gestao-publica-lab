@@ -1,0 +1,96 @@
+name: CI
+
+on:
+  push:
+    branches: [ "main" ]
+  pull_request:
+    branches: [ "main" ]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:18.4-trixie
+        env:
+          POSTGRES_DB: gestao_publica_lab_test
+          POSTGRES_USER: gestao_publica_lab
+          POSTGRES_PASSWORD: password
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+      valkey:
+        image: valkey/valkey:9.1.1-alpine
+        ports:
+          - 6379:6379
+
+    steps:
+    - uses: actions/checkout@v4
+
+    - name: Setup PHP
+      uses: shivammathur/setup-php@v2
+      with:
+        php-version: '8.5.5'
+        extensions: pdo_pgsql, redis
+        tools: composer:v2
+
+    - name: Setup Node
+      uses: actions/setup-node@v4
+      with:
+        node-version: '24.19.0'
+
+    - name: Setup pnpm
+      uses: pnpm/action-setup@v3
+      with:
+        version: '11.21.0'
+
+    - name: Copy .env
+      run: cp .env.example .env
+
+    - name: Install PHP Dependencies
+      run: composer install -q --no-ansi --no-interaction --no-scripts --no-progress --prefer-dist
+
+    - name: Install JS Dependencies
+      run: pnpm install
+
+    - name: Build Frontend
+      run: pnpm run build
+
+    - name: Type Check (TypeScript)
+      run: pnpm exec tsc --noEmit
+
+    - name: Generate key
+      run: php artisan key:generate
+
+    - name: Run Migrations
+      run: php artisan migrate --force
+      env:
+        DB_CONNECTION: pgsql
+        DB_HOST: 127.0.0.1
+        DB_PORT: 5432
+        DB_DATABASE: gestao_publica_lab_test
+        DB_USERNAME: gestao_publica_lab
+        DB_PASSWORD: password
+
+    - name: Verify PHP Version
+      run: php -v
+
+    - name: Execute tests
+      run: php artisan test
+      env:
+        APP_ENV: testing
+        APP_DEBUG: true
+        DB_CONNECTION: pgsql
+        DB_HOST: 127.0.0.1
+        DB_PORT: 5432
+        DB_DATABASE: gestao_publica_lab_test
+        DB_USERNAME: gestao_publica_lab
+        DB_PASSWORD: password
+        CACHE_STORE: redis
+        SESSION_DRIVER: redis
+        QUEUE_CONNECTION: redis
+        REDIS_HOST: 127.0.0.1
