@@ -29,6 +29,9 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        \Illuminate\Support\Facades\Gate::policy(\App\Modules\Operations\Models\Action::class, \App\Policies\ActionPolicy::class);
+        \Illuminate\Support\Facades\Gate::policy(\App\Modules\Operations\Models\Process::class, \App\Policies\ProcessPolicy::class);
+
         \Illuminate\Support\Facades\Gate::define('platform.tenants.view', function (\App\Models\User $user, ?\App\Modules\Tenancy\Models\Tenant $tenant = null) {
             $context = app(\App\Modules\Platform\Context\PlatformContext::class);
             $context->set($user);

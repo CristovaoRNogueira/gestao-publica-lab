@@ -76,6 +76,7 @@ class HandleInertiaRequests extends Middleware
         }
 
         return array_merge(parent::share($request), [
+            'timezone' => app(\App\Modules\Tenancy\Context\TenantContext::class)->getTenant()?->timezone ?? config('app.timezone', 'America/Sao_Paulo'),
             'auth' => [
                 'user' => $user ? [
                     'id' => $user->id,

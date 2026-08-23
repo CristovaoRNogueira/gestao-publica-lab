@@ -1,5 +1,5 @@
 import { Head, Link, useForm, usePage } from '@inertiajs/react';
-import { PlatformLayout } from '../../../Layouts/PlatformLayout';
+import { PlatformLayout } from '../../../layouts/PlatformLayout';
 
 import { Button } from '../../../components/ui/Button';
 

@@ -73,6 +73,15 @@ class DatabaseSeeder extends Seeder
             PermissionSlug::ORGANIZATION_UNITS_UPDATE->value,
             PermissionSlug::MEMBERSHIPS_MANAGE->value,
             PermissionSlug::MEMBERSHIPS_ROLES_MANAGE->value,
+            PermissionSlug::ACTIONS_VIEW->value,
+            PermissionSlug::ACTIONS_CREATE->value,
+            PermissionSlug::ACTIONS_UPDATE->value,
+            PermissionSlug::ACTIONS_DELETE->value,
+            PermissionSlug::PROCESSES_VIEW->value,
+            PermissionSlug::PROCESSES_CREATE->value,
+            PermissionSlug::PROCESSES_UPDATE->value,
+            PermissionSlug::PROCESSES_DELETE->value,
+            PermissionSlug::PROCESSES_TRAMITAR->value,
         ])->get();
         $localRole->permissions()->sync($localPermissions);
 

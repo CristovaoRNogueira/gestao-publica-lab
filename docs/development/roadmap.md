@@ -8,6 +8,35 @@ Este documento representa a bússola funcional do Gestão Pública Lab. Aqui sã
 - 📋 Planejado (Aprovado arquiteturalmente, código não finalizado)
 - ⏸ Fora de escopo / Aguardando decisão
 
+
+### ✅ Fase 3 — MVP Operacional (Ações, Calendário e Dashboard)
+- **Objetivo:** Implementar o núcleo de produtividade e operações (Ações, Processos, Calendário).
+- **Entregas Principais:**
+  - ✅ Multi-tenancy validado para operações operacionais.
+  - ✅ Membro, Gerenciador e Super Admin operando nas hierarquias de unidade.
+  - ✅ Actions (Criação, Edição, Kanban, Lista, Show, Exclusão).
+  - ✅ Processes (Documentos e tramitação).
+  - ✅ Dashboard (Visão consolidada, métricas e calendário compactado).
+  - ✅ Calendar & Agenda.
+  - ✅ Múltiplos dias e Múltiplos intervalos intra-dia estruturados via `ActionOccurrence` no backend e interface nativa compactada.
+  - ✅ Kanban & Lista responsivos.
+  - ✅ Attachments (com image preview nativo).
+  - ✅ Timezone: Base UTC com renderização dinâmica local respeitando o tenant/app.
+  - ✅ DATE ONLY absoluto no Prazo Final, isolado dos fardos de fuso horário.
+- **Documentação Relacionada:** PRs de MVP (Phase 3).
+
+### 📋 Fase 4 — Governança Corporativa e Refinamentos (Próximos Passos)
+- **Objetivo:** Implementar as áreas finais administrativas e preparativos cloud.
+- **Pendências Oficiais:**
+  - ⬜ Perfil Pessoal (Dados e avatar)
+  - ⬜ Organização (Dados institucionais)
+  - ⬜ Usuários (Administração corporativa final)
+  - ⬜ Membros e Administradores
+  - ⬜ Administração de unidades (Área de gestão)
+  - ⬜ Refinamento mobile avançado (Além da fase MVP)
+  - ⬜ Pipelines CI/CD
+  - ⬜ Infraestrutura AWS
+
 ---
 
 ## Fases do Projeto

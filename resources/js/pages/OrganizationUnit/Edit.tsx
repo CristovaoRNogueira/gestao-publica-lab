@@ -118,20 +118,14 @@ export default function Edit({ unit, units }: PageProps) {
                                 onClick={(e) => {
                                     if(confirm('Tem certeza que deseja excluir esta unidade?')) {
                                         e.preventDefault();
-                                        window.axios.delete(`/organization-units/${unit.id}`, {
-                                            headers: {
-                                                'Accept': 'application/json'
-                                            }
-                                        }).then(() => {
-                                            // Redireciona via Inertia após sucesso
-                                            router.visit('/organization-units');
-                                        }).catch(err => {
-                                            if (err.response?.status === 409) {
-                                                setLocalToast({ message: err.response.data.message, type: 'error' });
-                                            } else {
-                                                // Fallback para outros erros
-                                                setLocalToast({ message: 'Ocorreu um erro ao tentar excluir a unidade.', type: 'error' });
-                                            }
+                                        router.delete(`/organization-units/${unit.id}`, {
+                                            onSuccess: () => {
+                                                router.visit('/organization-units');
+                                            },
+                                            onError: (errors: Record<string, string>) => {
+                                                const message = Object.values(errors)[0] || 'Ocorreu um erro ao tentar excluir a unidade.';
+                                                setLocalToast({ message, type: 'error' });
+                                            },
                                         });
                                     }
                                 }}

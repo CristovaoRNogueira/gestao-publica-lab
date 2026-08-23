@@ -4,9 +4,8 @@ import { Sidebar } from '../components/Sidebar';
 import { Dropdown } from '../components/ui/Dropdown';
 import { Toast } from '../components/ui/Toast';
 import { ThemeToggle } from '../components/ui/ThemeToggle';
-import { PageProps } from '@inertiajs/core';
 
-interface AuthProps extends PageProps {
+interface AuthProps {
     auth: {
         user: { id: number; name: string; email: string } | null;
         tenant: { id: number; name: string; slug: string } | null;
@@ -19,6 +18,7 @@ interface AuthProps extends PageProps {
         warning?: string;
         info?: string;
     };
+    [key: string]: unknown;
 }
 
 interface AppLayoutProps {

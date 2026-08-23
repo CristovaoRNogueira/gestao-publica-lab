@@ -46,6 +46,8 @@ por este `AGENTS.md`, pelas decisões arquiteturais registradas em
 
 ### Regras de convivência entre agentes
 
+- **Regra Explícita:** Nunca confiar apenas no relatório de outro agente. Ler e verificar o código real antes de continuar.
+
 - Todo agente deve ler e seguir integralmente este arquivo (`AGENTS.md`) antes de iniciar qualquer tarefa.
 - Nenhum agente pode alterar silenciosamente uma decisão arquitetural.
 - Mudanças arquiteturais relevantes devem ser propostas e aprovadas antes da implementação.
@@ -73,6 +75,31 @@ por este `AGENTS.md`, pelas decisões arquiteturais registradas em
 - Informar arquivos criados e modificados.
 - O agente revisor não deve modificar a implementação durante a revisão,
   salvo autorização explícita.
+
+
+## Regras de Domínio e Arquitetura
+
+- **Arquitetura:** Modular Monolith (sem microserviços).
+- **Multi-tenancy:** O sistema possui isolamento total por Tenant. O TenantContext resolve e protege o tenant ativo. Membros veem suas ações e de sua unidade; Gerenciadores veem o painel da unidade com transversalidade permitida; Super Admins veem a organização inteira.
+- **Autorização (RBAC):** Baseada em policies e scopes atrelados ao Tenant e à OrganizationUnit.
+- **Timezone:**
+  - DATE ONLY (`due_date` / Prazo Final): Salvo e lido como `YYYY-MM-DD` (sem conversão de timezone).
+  - DATETIME (`start_at`, `end_at`): Salvo no banco em UTC, processado na API e formatado no Frontend usando o timezone do Tenant (armazenado/informado).
+- **Ações e Agenda (Regra Dia → Intervalos):**
+  - O modelo mental e estrutural é `Ação -> Dia -> Intervalos`.
+  - A UI agrupa os `ActionOccurrences` por data, sem duplicação do dia.
+  - O formulário "Adicionar dia" cria o grupo vazio; "Adicionar intervalo" insere um intervalo restrito àquele grupo de data.
+  - Não usar data atual como fallback. Não usar 18:00 como fallback. Não usar horários artificiais. Não forçar ocorrências inter-dias (multi-dia) a menos que explicitamente solicitado.
+
+## Quality Gates e Scripts Temporários
+
+- **Testes e Validação:** Antes de concluir uma tarefa, executar a suíte oficial:
+  - `docker compose exec workspace php artisan test`
+  - `docker compose exec workspace pnpm exec tsc --noEmit`
+  - `docker compose exec workspace pnpm run build`
+  - `git diff --check`
+- **Scripts Temporários:** Não criar e largar no repositório scripts temporários (ex: `patch_*.py`, `query_test.php`). Remover todos eles antes de relatar a conclusão.
+- **Commit/Push:** Commit, push e deploy (merge) exigem autorização explícita do responsável pelo projeto.
 
 ## Stack do teste
 

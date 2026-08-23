@@ -1,6 +1,6 @@
 import { Head, useForm, Link } from '@inertiajs/react';
 import { FormEvent } from 'react';
-import { Toast } from '@/Components/ui/Toast';
+import { Toast } from '@/components/ui/Toast';
 import { translateAuthError, translateAuthStatus } from '@/utils/translations';
 
 export default function ForgotPassword({ status }: { status?: string }) {

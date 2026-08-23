@@ -22,6 +22,17 @@ enum PermissionSlug: string
     case INVITATIONS_VIEW = 'invitations.view';
     case INVITATIONS_MANAGE = 'invitations.manage';
 
+    case ACTIONS_VIEW = 'actions.view';
+    case ACTIONS_CREATE = 'actions.create';
+    case ACTIONS_UPDATE = 'actions.update';
+    case ACTIONS_DELETE = 'actions.delete';
+
+    case PROCESSES_VIEW = 'processes.view';
+    case PROCESSES_CREATE = 'processes.create';
+    case PROCESSES_UPDATE = 'processes.update';
+    case PROCESSES_DELETE = 'processes.delete';
+    case PROCESSES_TRAMITAR = 'processes.tramitar';
+
     public static function defaultAdminSlugs(): array
     {
         return [
@@ -39,6 +50,17 @@ enum PermissionSlug: string
             self::ORGANIZATION_UNITS_UPDATE->value,
             self::ORGANIZATION_UNITS_DELETE->value,
             self::ORGANIZATION_SCOPE_GLOBAL->value,
+
+            self::ACTIONS_VIEW->value,
+            self::ACTIONS_CREATE->value,
+            self::ACTIONS_UPDATE->value,
+            self::ACTIONS_DELETE->value,
+
+            self::PROCESSES_VIEW->value,
+            self::PROCESSES_CREATE->value,
+            self::PROCESSES_UPDATE->value,
+            self::PROCESSES_DELETE->value,
+            self::PROCESSES_TRAMITAR->value,
         ];
     }
 
@@ -60,6 +82,17 @@ enum PermissionSlug: string
             self::ORGANIZATION_SCOPE_GLOBAL => 'Escopo global no tenant',
             self::INVITATIONS_VIEW => 'Visualizar convites',
             self::INVITATIONS_MANAGE => 'Gerenciar convites',
+
+            self::ACTIONS_VIEW => 'Visualizar Ações',
+            self::ACTIONS_CREATE => 'Criar Ações',
+            self::ACTIONS_UPDATE => 'Editar Ações',
+            self::ACTIONS_DELETE => 'Excluir Ações',
+
+            self::PROCESSES_VIEW => 'Visualizar Processos',
+            self::PROCESSES_CREATE => 'Criar Processos',
+            self::PROCESSES_UPDATE => 'Editar Processos',
+            self::PROCESSES_DELETE => 'Excluir Processos',
+            self::PROCESSES_TRAMITAR => 'Tramitar Processos',
         };
     }
 
@@ -81,6 +114,17 @@ enum PermissionSlug: string
             self::ORGANIZATION_SCOPE_GLOBAL => 'Concede acesso administrativo em todo o Tenant, sem restrição por unidade.',
             self::INVITATIONS_VIEW => 'Permite visualizar a lista e detalhes dos convites.',
             self::INVITATIONS_MANAGE => 'Permite criar, revogar e reenviar convites.',
+
+            self::ACTIONS_VIEW => 'Permite visualizar ações e atividades.',
+            self::ACTIONS_CREATE => 'Permite criar novas ações e atividades.',
+            self::ACTIONS_UPDATE => 'Permite editar ações e atividades.',
+            self::ACTIONS_DELETE => 'Permite excluir ações e atividades.',
+
+            self::PROCESSES_VIEW => 'Permite visualizar processos.',
+            self::PROCESSES_CREATE => 'Permite criar novos processos.',
+            self::PROCESSES_UPDATE => 'Permite editar processos.',
+            self::PROCESSES_DELETE => 'Permite excluir processos.',
+            self::PROCESSES_TRAMITAR => 'Permite tramitar processos entre unidades.',
         };
     }
 }
