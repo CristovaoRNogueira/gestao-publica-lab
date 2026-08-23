@@ -162,6 +162,84 @@ Preferir a solução mais simples que satisfaça os requisitos.
 Se uma decisão importante não puder ser tomada com segurança,
 interromper a implementação e solicitar orientação.
 
+## Regra de Preservação de Funcionalidades Existentes
+
+> NÃO RECRIAR O QUE JÁ EXISTE.
+
+Antes de alterar qualquer funcionalidade, o agente DEVE:
+
+1. auditar a implementação real existente;
+2. localizar rotas, controllers, models, policies, componentes e testes;
+3. determinar se a funcionalidade está:
+   - completa;
+   - parcial;
+   - com bug;
+   - com problema de UX;
+   - inexistente;
+4. reutilizar o que já funciona;
+5. alterar somente o necessário.
+
+### Matriz Obrigatória
+
+| Situação | Ação |
+|---|---|
+| Existente e funcionando | NÃO ALTERAR |
+| Existente com bug comprovado | Corrigir somente o bug |
+| Existente com problema de UX | Refinar sem reconstruir |
+| Parcialmente implementada | Completar apenas a lacuna |
+| Inexistente | Implementar |
+| Estado incerto | Investigar antes de alterar |
+
+### Proibições
+
+Agentes não devem:
+
+- reescrever módulos funcionais sem necessidade;
+- substituir controllers/models/componentes por preferência pessoal;
+- criar segunda implementação da mesma funcionalidade;
+- criar arquitetura paralela;
+- duplicar regras de negócio;
+- duplicar RBAC;
+- duplicar tenancy;
+- duplicar utilitários existentes;
+- alterar comportamento homologado sem evidência de problema.
+
+### Regra de Continuidade entre Agentes
+
+"Nunca confiar apenas no relatório de outro agente."
+
+Relatórios, walkthroughs, commits e documentação anterior são CONTEXTO,
+não prova do estado atual.
+
+O agente deve verificar o código real antes de continuar uma implementação.
+
+### Perguntas Obrigatórias Antes de Alterar
+
+O agente deve verificar:
+
+"Isso já existe?"
+
+Se SIM:
+
+"Por que preciso alterar?"
+
+Se a resposta for apenas preferência arquitetural, estética ou gosto do
+agente:
+
+NÃO ALTERAR.
+
+### Relatório Obrigatório
+
+Antes de finalizar qualquer tarefa futura, o agente deve ser capaz de
+informar:
+
+- o que já existia;
+- o que foi reutilizado;
+- o que foi alterado;
+- por que era necessário;
+- o que deliberadamente NÃO foi alterado.
+
+
 ## Ambiente de desenvolvimento
 
 O projeto utiliza:
