@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Head, Link, usePage, useForm } from '@inertiajs/react';
 import { AppLayout } from '../../layouts/AppLayout';
+import { EmptyState } from '../../components/ui/EmptyState';
 
 interface User {
     id: number;
@@ -112,7 +113,7 @@ export default function Index({ memberships, availableRoles, availableUnits }: P
                 </div>
 
                 <div className="mb-4 border-b border-gray-200 dark:border-gray-700">
-                    <nav className="-mb-px flex space-x-8" aria-label="Tabs">
+                    <nav className="-mb-px flex space-x-8 flex-nowrap overflow-x-auto" aria-label="Tabs">
                         {[
                             { id: 'active', name: 'Ativos' },
                             { id: 'pending', name: 'Aguardando aprovação' },
@@ -248,8 +249,16 @@ export default function Index({ memberships, availableRoles, availableUnits }: P
                             </tbody>
                         </table>
                         {filteredMemberships.length === 0 && (
-                            <div className="px-6 py-4 text-center text-sm text-gray-500 dark:text-gray-400">
-                                Nenhum membro encontrado.
+                            <div className="p-6">
+                                <EmptyState
+                                    title="Nenhum membro encontrado"
+                                    description="Não há membros nesta categoria no momento."
+                                    icon={
+                                        <svg className="mx-auto h-12 w-12 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z" />
+                                        </svg>
+                                    }
+                                />
                             </div>
                         )}
                     </div>

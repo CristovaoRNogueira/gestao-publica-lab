@@ -13,7 +13,7 @@ export function Sidebar({ isOpen, setIsOpen, capabilities, currentPath }: Sideba
 
     const isGlobalContext = currentPath === '/access-denied' || currentPath === '/pending-approval' || currentPath === '/onboarding';
 
-    const navItems = [
+    const operationsItems = [
         {
             name: 'Dashboard',
             href: '/dashboard',
@@ -54,6 +54,9 @@ export function Sidebar({ isOpen, setIsOpen, capabilities, currentPath }: Sideba
             ),
             show: !isGlobalContext && capabilities.includes('processes.view'),
         },
+    ];
+
+    const administrationItems = [
         {
             name: 'Unidades',
             href: '/organization-units',
@@ -120,10 +123,10 @@ export function Sidebar({ isOpen, setIsOpen, capabilities, currentPath }: Sideba
             {/* Sidebar container */}
             <div className={`
                 fixed inset-y-0 left-0 z-30 w-64 bg-white dark:bg-gray-800 border-r border-gray-200 dark:border-gray-700
-                transform transition-transform duration-300 ease-in-out lg:static lg:translate-x-0
+                transform transition-transform duration-300 ease-in-out lg:static lg:translate-x-0 flex flex-col
                 ${isOpen ? 'translate-x-0' : '-translate-x-full'}
             `}>
-                <div className="flex items-center justify-center h-16 border-b border-gray-200 dark:border-gray-700 overflow-hidden">
+                <div className="flex items-center justify-center h-16 border-b border-gray-200 dark:border-gray-700 overflow-hidden flex-shrink-0">
                     {logoUrl ? (
                         <img src={logoUrl} alt="Logo" className="max-h-12 max-w-full object-contain p-2" />
                     ) : (
@@ -132,28 +135,64 @@ export function Sidebar({ isOpen, setIsOpen, capabilities, currentPath }: Sideba
                 </div>
 
                 <div className="overflow-y-auto overflow-x-hidden flex-grow">
-                    <nav className="px-4 py-4 space-y-1">
-                        {navItems.map((item) => {
-                            if (!item.show) return null;
+                    <nav className="px-4 py-4 space-y-6">
+                        {operationsItems.some(item => item.show) && (
+                            <div>
+                                <h3 className="px-2 text-xs font-semibold text-gray-500 uppercase tracking-wider dark:text-gray-400 mb-2">
+                                    Operações
+                                </h3>
+                                <div className="space-y-1">
+                                    {operationsItems.map((item) => {
+                                        if (!item.show) return null;
+                                        const isActive = currentPath.startsWith(item.href);
+                                        return (
+                                            <Link
+                                                key={item.name}
+                                                href={item.href}
+                                                className={`
+                                                    flex items-center px-2 py-2 text-sm font-medium rounded-md group transition-colors
+                                                    ${isActive
+                                                        ? 'bg-indigo-50 text-indigo-600 dark:bg-indigo-900/50 dark:text-indigo-400'
+                                                        : 'text-gray-600 hover:bg-gray-50 hover:text-gray-900 dark:text-gray-300 dark:hover:bg-gray-700 dark:hover:text-white'}
+                                                `}
+                                            >
+                                                {item.icon}
+                                                {item.name}
+                                            </Link>
+                                        );
+                                    })}
+                                </div>
+                            </div>
+                        )}
 
-                            const isActive = currentPath.startsWith(item.href);
-
-                            return (
-                                <Link
-                                    key={item.name}
-                                    href={item.href}
-                                    className={`
-                                        flex items-center px-2 py-2 text-sm font-medium rounded-md group transition-colors
-                                        ${isActive
-                                            ? 'bg-indigo-50 text-indigo-600 dark:bg-indigo-900/50 dark:text-indigo-400'
-                                            : 'text-gray-600 hover:bg-gray-50 hover:text-gray-900 dark:text-gray-300 dark:hover:bg-gray-700 dark:hover:text-white'}
-                                    `}
-                                >
-                                    {item.icon}
-                                    {item.name}
-                                </Link>
-                            );
-                        })}
+                        {administrationItems.some(item => item.show) && (
+                            <div>
+                                <h3 className="px-2 text-xs font-semibold text-gray-500 uppercase tracking-wider dark:text-gray-400 mb-2">
+                                    Administração
+                                </h3>
+                                <div className="space-y-1">
+                                    {administrationItems.map((item) => {
+                                        if (!item.show) return null;
+                                        const isActive = currentPath.startsWith(item.href);
+                                        return (
+                                            <Link
+                                                key={item.name}
+                                                href={item.href}
+                                                className={`
+                                                    flex items-center px-2 py-2 text-sm font-medium rounded-md group transition-colors
+                                                    ${isActive
+                                                        ? 'bg-indigo-50 text-indigo-600 dark:bg-indigo-900/50 dark:text-indigo-400'
+                                                        : 'text-gray-600 hover:bg-gray-50 hover:text-gray-900 dark:text-gray-300 dark:hover:bg-gray-700 dark:hover:text-white'}
+                                                `}
+                                            >
+                                                {item.icon}
+                                                {item.name}
+                                            </Link>
+                                        );
+                                    })}
+                                </div>
+                            </div>
+                        )}
                     </nav>
                 </div>
             </div>
