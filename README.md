@@ -1,3 +1,93 @@
+# Gestão Pública Lab
+
+Sistema de Gestão Pública desenvolvido sob a arquitetura de Modular Monolith e Multi-tenancy, focado na gestão de organizações governamentales/públicas.
+
+## Estado Atual do MVP
+
+As seguintes funcionalidades já estão implementadas e homologadas:
+- ✅ Multi-tenancy (isolamento de dados por Tenant)
+- ✅ Membro (RBAC, Scopes)
+- ✅ Gerenciador
+- ✅ Super Admin
+- ✅ Actions (Ações/Atividades)
+- ✅ Processes
+- ✅ Dashboard (Visões operacionais, gerenciais e organizacionais)
+- ✅ Calendar
+- ✅ Agenda (Regra Dia → Intervalos)
+- ✅ Múltiplos dias & Múltiplos intervalos
+- ✅ Kanban & Lista
+- ✅ Attachments (com image preview)
+- ✅ Process link
+- ✅ Timezone (UTC back-end → Tenant Timezone front-end)
+- ✅ Prazo Final (DATE ONLY)
+- ✅ Responsividade inicial (UI compacta, dashboard mobile-first)
+
+O projeto encontra-se em desenvolvimento ativo. Para informações detalhadas sobre a documentação de arquitetura, fluxos de tenancy e políticas de desenvolvimento, consulte a pasta `docs/architecture` e o arquivo `AGENTS.md`.
+
+## Como Rodar o Projeto (Ambiente Canônico)
+
+O Docker Compose é o ambiente canônico de desenvolvimento. PHP, Node, pnpm e PostgreSQL rodam dentro do container `workspace`.
+
+### Subir os containers:
+```sh
+docker compose up -d
+```
+
+### Instalar dependências:
+```sh
+docker compose exec workspace composer install
+docker compose exec workspace pnpm install
+```
+
+### Rodar Migrations e Seeders:
+```sh
+docker compose exec workspace php artisan migrate:fresh --seed
+```
+
+### Rodar o Frontend em modo Dev (ou build):
+```sh
+docker compose exec workspace pnpm run dev
+# ou para build:
+docker compose exec workspace pnpm run build
+```
+
+## Quality Gates e Testes
+
+Antes de concluir qualquer tarefa, valide a implementação com a suíte oficial:
+
+1. **Testes PHPUnit:**
+   ```sh
+   docker compose exec workspace php artisan test
+   ```
+2. **Checagem TypeScript:**
+   ```sh
+   docker compose exec workspace pnpm exec tsc --noEmit
+   ```
+3. **Build Frontend:**
+   ```sh
+   docker compose exec workspace pnpm run build
+   ```
+4. **Verificação de Resíduos:**
+   ```sh
+   git diff --check
+   ```
+
+## Roadmap e Próximos Passos
+
+As próximas frentes de desenvolvimento (pendentes) incluem:
+- ⬜ Perfil pessoal
+- ⬜ Organização (dados institucionais)
+- ⬜ Usuários (criação, edição, desativação)
+- ⬜ Membros e Administradores (vinculação a unidades)
+- ⬜ Administração de unidades (se incompleta)
+- ⬜ Refinamento mobile
+- ⬜ CI/CD
+- ⬜ AWS
+
+Consulte `docs/development/roadmap.md` para o acompanhamento atualizado das tarefas.
+
+---
+
 <p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
 
 <p align="center">

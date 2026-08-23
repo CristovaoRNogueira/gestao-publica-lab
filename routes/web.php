@@ -61,6 +61,21 @@ Route::middleware('auth')->group(function () {
     });
 
     Route::middleware(['auth', \App\Modules\Tenancy\Middleware\ResolveTenant::class])->group(function () {
+        Route::post('actions/{action}/attachments', [\App\Modules\Operations\Http\Controllers\ActionAttachmentController::class, 'store'])->name('actions.attachments.store');
+        Route::get('actions/{action}/attachments/{attachment}/download', [\App\Modules\Operations\Http\Controllers\ActionAttachmentController::class, 'download'])->name('actions.attachments.download');
+        Route::get('actions/{action}/attachments/{attachment}/view', [\App\Modules\Operations\Http\Controllers\ActionAttachmentController::class, 'view'])->name('actions.attachments.view');
+        Route::patch('actions/{action}/status', [\App\Modules\Operations\Http\Controllers\ActionController::class, 'updateStatus'])->name('actions.status');
+        Route::resource('actions', \App\Modules\Operations\Http\Controllers\ActionController::class);
+
+        Route::get('/calendar', [\App\Modules\Operations\Http\Controllers\CalendarController::class, 'index'])->name('calendar.index');
+        Route::get('/calendar/events', [\App\Modules\Operations\Http\Controllers\CalendarController::class, 'events'])->name('calendar.events');
+        Route::post('/processes/{process}/documents', [\App\Modules\Operations\Http\Controllers\ProcessDocumentController::class, 'store'])->name('processes.documents.store');
+        Route::get('/processes/{process}/documents/{document}', [\App\Modules\Operations\Http\Controllers\ProcessDocumentController::class, 'download'])->name('processes.documents.download');
+
+        Route::post('/processes/{process}/tramitar', [\App\Modules\Operations\Http\Controllers\ProcessController::class, 'tramitar'])->name('processes.tramitar');
+        Route::post('/processes/{process}/concluir', [\App\Modules\Operations\Http\Controllers\ProcessController::class, 'concluir'])->name('processes.concluir');
+        Route::resource('processes', \App\Modules\Operations\Http\Controllers\ProcessController::class)->except(['destroy', 'edit']);
+
         Route::resource('organization-units', \App\Modules\Tenancy\Http\Controllers\OrganizationUnitController::class)
             ->only(['index', 'create', 'store', 'edit', 'update', 'destroy']);
 

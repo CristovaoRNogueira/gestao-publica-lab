@@ -1,5 +1,5 @@
 import { Head, Link } from '@inertiajs/react';
-import { PlatformLayout } from '../../../Layouts/PlatformLayout';
+import { PlatformLayout } from '../../../layouts/PlatformLayout';
 
 
 interface Tenant {

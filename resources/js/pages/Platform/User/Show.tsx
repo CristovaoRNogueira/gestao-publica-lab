@@ -1,4 +1,5 @@
 import { Head, Link, usePage, router } from '@inertiajs/react';
+import { formatDate } from '../../../utils/date';
 import { PlatformLayout } from '../../../layouts/PlatformLayout';
 
 interface Role {
@@ -87,7 +88,7 @@ export default function Show() {
                             <div className="sm:col-span-1">
                                 <dt className="text-sm font-medium text-gray-500 dark:text-gray-400">Criado em</dt>
                                 <dd className="mt-1 text-sm text-gray-900 dark:text-white">
-                                    {new Date(user.created_at).toLocaleDateString()}
+                                    {formatDate(user.created_at)}
                                 </dd>
                             </div>
                         </dl>

@@ -18,6 +18,7 @@ interface AuthProps {
         warning?: string;
         info?: string;
     };
+    [key: string]: unknown;
 }
 
 interface PlatformLayoutProps {

@@ -72,4 +72,35 @@ class OrganizationScope
 
         return false;
     }
+
+    /**
+     * Retorna todos os IDs das unidades que o ator pode gerenciar.
+     */
+    public function getManageableUnitIds(Membership $actor): array
+    {
+        if ($this->hasGlobalScope($actor)) {
+            return OrganizationUnit::where('tenant_id', $actor->tenant_id)->pluck('id')->toArray();
+        }
+
+        if (is_null($actor->organization_unit_id)) {
+            return [];
+        }
+
+        return $this->getDescendantIds($actor->organization_unit_id);
+    }
+
+    /**
+     * Retorna o ID da unidade e todos os seus descendentes.
+     */
+    public function getDescendantIds(int $unitId): array
+    {
+        $ids = [$unitId];
+        $children = OrganizationUnit::where('parent_id', $unitId)->pluck('id')->toArray();
+
+        foreach ($children as $childId) {
+            $ids = array_merge($ids, $this->getDescendantIds($childId));
+        }
+
+        return $ids;
+    }
 }

@@ -41,9 +41,9 @@ export function Dropdown({ trigger, children, align = 'right' }: DropdownProps) 
                 <div className={`absolute z-50 mt-2 w-56 rounded-md shadow-lg bg-white dark:bg-gray-800 ring-1 ring-black ring-opacity-5 focus:outline-none ${alignClasses}`}>
                     <div className="py-1" role="menu" aria-orientation="vertical" aria-labelledby="options-menu">
                         {React.Children.map(children, (child) => {
-                            if (React.isValidElement(child)) {
-                                return React.cloneElement(child as React.ReactElement, {
-                                    onClick: (e: any) => {
+                            if (React.isValidElement<{ onClick?: (e: React.MouseEvent) => void }>(child)) {
+                                return React.cloneElement(child, {
+                                    onClick: (e: React.MouseEvent) => {
                                         setIsOpen(false);
                                         if (child.props.onClick) child.props.onClick(e);
                                     }

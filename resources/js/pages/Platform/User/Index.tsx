@@ -1,4 +1,5 @@
 import { Head, Link, usePage } from '@inertiajs/react';
+import { formatDate } from '../../../utils/date';
 import { PlatformLayout } from '../../../layouts/PlatformLayout';
 
 interface User {
@@ -76,7 +77,7 @@ export default function Index() {
                                                 </span>
                                             </td>
                                             <td className="whitespace-nowrap px-3 py-4 text-sm text-gray-500 dark:text-gray-400">
-                                                {new Date(user.created_at).toLocaleDateString()}
+                                                {formatDate(user.created_at)}
                                             </td>
                                             <td className="relative whitespace-nowrap py-4 pl-3 pr-4 text-right text-sm font-medium sm:pr-6">
                                                 <Link href={`/platform/users/${user.id}`} className="text-indigo-600 dark:text-indigo-400 hover:text-indigo-900 dark:hover:text-indigo-300">
