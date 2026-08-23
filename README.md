@@ -22,7 +22,19 @@ As seguintes funcionalidades já estão implementadas e homologadas:
 - ✅ Prazo Final (DATE ONLY)
 - ✅ Responsividade inicial (UI compacta, dashboard mobile-first)
 
-O projeto encontra-se em desenvolvimento ativo. Para informações detalhadas sobre a documentação de arquitetura, fluxos de tenancy e políticas de desenvolvimento, consulte a pasta `docs/architecture` e o arquivo `AGENTS.md`.
+Este é o repositório oficial de desenvolvimento do produto Gestão Pública Lab.
+
+## Documentação Oficial (Base de Conhecimento)
+O detalhamento completo sobre a stack, arquitetura e fluxo de trabalho está concentrado no diretório de documentação. Comece sua leitura pelos links essenciais abaixo:
+- **[Índice Completo de Documentação](docs/README.md)**
+- [Visão Arquitetural](docs/architecture/overview.md)
+- [Setup de Desenvolvimento](docs/development/getting-started.md)
+- [Governança e Política para Agentes IA](AGENTS.md)
+- [AWS Readiness e Deploy](docs/deployment/aws-readiness.md)
+
+## Regras de Convivência (IA e Desenvolvedores)
+
+O desenvolvimento deste software conta com suporte a inteligências artificiais autônomas (Agentes/Copilotos). Todo participante do processo (seja orgânico ou IA) **deve** obrigatoriamente acatar as diretrizes estipuladas no arquivo principal `AGENTS.md` e na documentação anexa na pasta `docs/agents/`..
 
 ## Como Rodar o Projeto (Ambiente Canônico)
 
