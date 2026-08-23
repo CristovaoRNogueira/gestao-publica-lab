@@ -87,6 +87,47 @@ class PlatformUserAdministrationTest extends TestCase
         );
     }
 
+    public function test_platform_admin_can_search_users_by_name_or_email()
+    {
+        $platformAdmin = $this->createPlatformAdmin(['platform.access', 'users.view']);
+        $this->actingAs($platformAdmin);
+        User::factory()->create(['name' => 'John Doe', 'email' => 'johndoe@example.com']);
+        User::factory()->create(['name' => 'Jane Smith', 'email' => 'jane@example.com']);
+
+        // Search by name
+        $response1 = $this->get('/platform/users?search=John');
+        $response1->assertOk();
+        $response1->assertInertia(fn ($page) => $page
+            ->component('Platform/User/Index')
+            ->has('users.data', 1)
+            ->where('users.data.0.name', 'John Doe')
+            ->where('filters.search', 'John')
+        );
+
+        // Search by email
+        $response2 = $this->get('/platform/users?search=jane@example');
+        $response2->assertOk();
+        $response2->assertInertia(fn ($page) => $page
+            ->component('Platform/User/Index')
+            ->has('users.data', 1)
+            ->where('users.data.0.email', 'jane@example.com')
+        );
+    }
+
+    public function test_platform_admin_search_users_without_results()
+    {
+        $platformAdmin = $this->createPlatformAdmin(['platform.access', 'users.view']);
+        $this->actingAs($platformAdmin);
+
+        $response = $this->get('/platform/users?search=NonExistentUser12345');
+
+        $response->assertOk();
+        $response->assertInertia(fn ($page) => $page
+            ->component('Platform/User/Index')
+            ->has('users.data', 0)
+        );
+    }
+
     public function test_platform_admin_views_specific_user()
     {
         $platformAdmin = $this->createPlatformAdmin(['platform.access', 'users.view']);

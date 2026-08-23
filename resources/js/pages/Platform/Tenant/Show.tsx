@@ -19,14 +19,29 @@ export default function Show({ tenant }: Props) {
     const { auth } = usePage<any>().props;
     const canManageStatus = auth.platform?.capabilities?.includes('tenants.manage');
 
-    const { patch, processing } = useForm({
+    const { patch: patchStatus, processing: processingStatus } = useForm({
         is_active: !tenant.is_active
+    });
+
+    const { data: updateData, setData: setUpdateData, patch: patchUpdate, processing: processingUpdate, errors: updateErrors, clearErrors: updateClearErrors } = useForm({
+        name: tenant.name,
     });
 
     function toggleStatus() {
         if (confirm(`Tem certeza que deseja ${tenant.is_active ? 'desativar' : 'ativar'} este Tenant?`)) {
-            patch(`/platform/tenants/${tenant.id}/status`);
+            patchStatus(`/platform/tenants/${tenant.id}/status`);
         }
+    }
+
+    function handleUpdate(e: React.FormEvent) {
+        e.preventDefault();
+        updateClearErrors();
+        patchUpdate(`/platform/tenants/${tenant.id}`, {
+            preserveScroll: true,
+            onSuccess: () => {
+                // Success is handled via flash message
+            }
+        });
     }
 
     return (
@@ -47,7 +62,7 @@ export default function Show({ tenant }: Props) {
                     {canManageStatus && (
                         <Button
                             onClick={toggleStatus}
-                            disabled={processing}
+                            disabled={processingStatus}
                             variant={tenant.is_active ? 'danger' : 'primary'}
                         >
                             {tenant.is_active ? 'Desativar Tenant' : 'Ativar Tenant'}
@@ -83,6 +98,37 @@ export default function Show({ tenant }: Props) {
                     </div>
                 </dl>
             </div>
+
+            {canManageStatus && (
+                <div className="mt-8 bg-white dark:bg-gray-800 shadow rounded-lg p-6">
+                    <h3 className="text-lg leading-6 font-medium text-gray-900 dark:text-white mb-4">
+                        Editar Nome da Organização
+                    </h3>
+                    <form onSubmit={handleUpdate} className="space-y-4">
+                        <div>
+                            <label htmlFor="name" className="block text-sm font-medium text-gray-700 dark:text-gray-300">
+                                Nome da Organização
+                            </label>
+                            <input
+                                type="text"
+                                name="name"
+                                id="name"
+                                value={updateData.name}
+                                onChange={e => setUpdateData('name', e.target.value)}
+                                className="mt-1 focus:ring-indigo-500 focus:border-indigo-500 block w-full shadow-sm sm:text-sm border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-md"
+                            />
+                            {updateErrors.name && (
+                                <p className="mt-2 text-sm text-red-600 dark:text-red-400">{updateErrors.name}</p>
+                            )}
+                        </div>
+                        <div className="flex justify-end">
+                            <Button type="submit" disabled={processingUpdate}>
+                                Salvar alterações
+                            </Button>
+                        </div>
+                    </form>
+                </div>
+            )}
         </PlatformLayout>
     );
 }

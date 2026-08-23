@@ -84,6 +84,67 @@ class PlatformTenantAdministrationTest extends TestCase
         $this->actingAs($admin)->get("/platform/tenants/9999")->assertStatus(404);
     }
 
+    public function test_platform_admin_can_search_by_name()
+    {
+        $admin = $this->createPlatformAdmin([PlatformPermissionSlug::TENANTS_VIEW->value]);
+        Tenant::create(['name' => 'Alpha Org', 'slug' => 'alpha-org', 'is_active' => true]);
+        Tenant::create(['name' => 'Beta Org', 'slug' => 'beta-org', 'is_active' => true]);
+
+        $response = $this->actingAs($admin)->get('/platform/tenants?search=Alpha');
+
+        $response->assertStatus(200);
+        $response->assertInertia(fn ($page) => $page
+            ->component('Platform/Tenant/Index')
+            ->has('tenants', 1)
+            ->where('tenants.0.name', 'Alpha Org')
+            ->where('filters.search', 'Alpha')
+        );
+    }
+
+    public function test_platform_admin_search_without_results()
+    {
+        $admin = $this->createPlatformAdmin([PlatformPermissionSlug::TENANTS_VIEW->value]);
+        Tenant::create(['name' => 'Alpha Org', 'slug' => 'alpha-org', 'is_active' => true]);
+
+        $response = $this->actingAs($admin)->get('/platform/tenants?search=Omega');
+
+        $response->assertStatus(200);
+        $response->assertInertia(fn ($page) => $page
+            ->component('Platform/Tenant/Index')
+            ->has('tenants', 0)
+        );
+    }
+
+    public function test_platform_admin_with_manage_permission_can_update_name()
+    {
+        $admin = $this->createPlatformAdmin([
+            PlatformPermissionSlug::TENANTS_VIEW->value,
+            PlatformPermissionSlug::TENANTS_MANAGE->value
+        ]);
+        $tenant = Tenant::create(['name' => 'Old Name', 'slug' => 'old-name', 'is_active' => true]);
+
+        $this->actingAs($admin)->patch("/platform/tenants/{$tenant->id}", [
+            'name' => 'New Name',
+            'slug' => 'attempted-slug'
+        ])->assertRedirect();
+
+        $freshTenant = $tenant->fresh();
+        $this->assertEquals('New Name', $freshTenant->name);
+        $this->assertEquals('old-name', $freshTenant->slug, 'Slug should not be modified by Platform.');
+    }
+
+    public function test_platform_admin_without_manage_permission_cannot_update_name()
+    {
+        $admin = $this->createPlatformAdmin([PlatformPermissionSlug::TENANTS_VIEW->value]);
+        $tenant = Tenant::create(['name' => 'Old Name', 'slug' => 'old-name', 'is_active' => true]);
+
+        $this->actingAs($admin)->patch("/platform/tenants/{$tenant->id}", [
+            'name' => 'New Name',
+        ])->assertStatus(403);
+
+        $this->assertEquals('Old Name', $tenant->fresh()->name);
+    }
+
     public function test_cannot_update_status_without_manage_permission()
     {
         $admin = $this->createPlatformAdmin([PlatformPermissionSlug::TENANTS_VIEW->value]); // Only View
