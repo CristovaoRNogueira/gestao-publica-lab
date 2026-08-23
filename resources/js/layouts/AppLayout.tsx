@@ -1,5 +1,5 @@
 import { ReactNode, useState, useEffect } from 'react';
-import { usePage, router } from '@inertiajs/react';
+import { usePage, router, Link } from '@inertiajs/react';
 import { Sidebar } from '../components/Sidebar';
 import { Dropdown } from '../components/ui/Dropdown';
 import { Toast } from '../components/ui/Toast';
@@ -124,6 +124,12 @@ export function AppLayout({ children }: AppLayoutProps) {
                                     <p className="text-sm font-medium text-gray-900 dark:text-white truncate">{auth.user.name}</p>
                                     <p className="text-xs text-gray-500 dark:text-gray-400 truncate">{auth.user.email}</p>
                                 </div>
+                                <Link
+                                    href="/profile"
+                                    className="block w-full text-left px-4 py-2 text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700"
+                                >
+                                    Meu Perfil
+                                </Link>
                                 <button
                                     onClick={handleLogout}
                                     className="w-full text-left px-4 py-2 text-sm text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20"

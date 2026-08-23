@@ -1,4 +1,4 @@
-import { Head, useForm } from '@inertiajs/react';
+import { Head, useForm, Link } from '@inertiajs/react';
 import { FormEvent } from 'react';
 import { translateAuthError } from '@/utils/translations';
 
@@ -61,17 +61,26 @@ export default function Login() {
                             )}
                         </div>
 
-                        <div className="flex items-center">
-                            <input
-                                id="remember"
-                                type="checkbox"
-                                checked={data.remember}
-                                onChange={(e) => setData('remember', e.target.checked)}
-                                className="h-4 w-4 rounded border-gray-300 text-blue-600 focus:ring-blue-500"
-                            />
-                            <label htmlFor="remember" className="ml-2 block text-sm text-gray-700 dark:text-gray-300">
-                                Lembrar-me
-                            </label>
+                        <div className="flex items-center justify-between">
+                            <div className="flex items-center">
+                                <input
+                                    id="remember"
+                                    type="checkbox"
+                                    checked={data.remember}
+                                    onChange={(e) => setData('remember', e.target.checked)}
+                                    className="h-4 w-4 rounded border-gray-300 text-blue-600 focus:ring-blue-500"
+                                />
+                                <label htmlFor="remember" className="ml-2 block text-sm text-gray-700 dark:text-gray-300">
+                                    Lembrar-me
+                                </label>
+                            </div>
+
+                            <Link
+                                href="/forgot-password"
+                                className="text-sm font-medium text-blue-600 hover:text-blue-500 dark:text-blue-400 dark:hover:text-blue-300"
+                            >
+                                Esqueci minha senha
+                            </Link>
                         </div>
 
                         <button
