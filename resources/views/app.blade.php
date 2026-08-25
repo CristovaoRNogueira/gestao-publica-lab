@@ -6,6 +6,7 @@
         <meta name="app-timezone" content="{{ app(\App\Modules\Tenancy\Context\TenantContext::class)->getTenant()?->timezone ?? 'America/Sao_Paulo' }}">
 
         <title inertia>{{ config('app.name', 'Laravel') }}</title>
+        <link rel="icon" type="image/x-icon" href="/favicon.ico">
 
         @viteReactRefresh
         @vite('resources/js/app.tsx')

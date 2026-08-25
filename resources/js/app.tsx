@@ -6,7 +6,7 @@ import { createRoot } from 'react-dom/client';
 const appName = import.meta.env.VITE_APP_NAME || 'Laravel';
 
 createInertiaApp({
-    title: (title) => `${title} - ${appName}`,
+    title: (title) => title ? `${title} — SGPC` : 'SGPC — Sistema de Gestão de Processos Conectados',
     resolve: (name) => resolvePageComponent(`./pages/${name}.tsx`, import.meta.glob('./pages/**/*.tsx')) as never,
     setup({ el, App, props }) {
         const root = createRoot(el);

@@ -1,3 +1,4 @@
+import { useState, useEffect } from 'react';
 import { Link, usePage } from '@inertiajs/react';
 
 interface SidebarProps {
@@ -10,6 +11,19 @@ interface SidebarProps {
 export function Sidebar({ isOpen, setIsOpen, capabilities, currentPath }: SidebarProps) {
     const { auth } = usePage<any>().props;
     const logoUrl = auth.tenant?.logo_url;
+
+    const [openDropdowns, setOpenDropdowns] = useState<Record<string, boolean>>({});
+
+    useEffect(() => {
+        if (currentPath.startsWith('/invitations') || currentPath.startsWith('/join-links')) {
+            setOpenDropdowns(prev => {
+                if (!prev['Convites']) {
+                    return { ...prev, 'Convites': true };
+                }
+                return prev;
+            });
+        }
+    }, [currentPath]);
 
     const isGlobalContext = currentPath === '/access-denied' || currentPath === '/pending-approval' || currentPath === '/onboarding';
 
@@ -75,17 +89,28 @@ export function Sidebar({ isOpen, setIsOpen, capabilities, currentPath }: Sideba
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z" />
                 </svg>
             ),
-            show: !isGlobalContext && capabilities.includes('memberships.roles.manage'),
+            show: !isGlobalContext && (capabilities.includes('memberships.roles.manage') || capabilities.includes('memberships.manage')),
         },
         {
             name: 'Convites',
-            href: '/invitations',
             icon: (
                 <svg className="w-5 h-5 mr-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
                 </svg>
             ),
-            show: !isGlobalContext && capabilities.includes('invitations.view'),
+            show: !isGlobalContext && (capabilities.includes('invitations.view') || capabilities.includes('memberships.manage')),
+            subItems: [
+                {
+                    name: 'Convites',
+                    href: '/invitations',
+                    show: !isGlobalContext && capabilities.includes('invitations.view'),
+                },
+                {
+                    name: 'Links de Acesso',
+                    href: '/join-links',
+                    show: !isGlobalContext && capabilities.includes('memberships.manage'),
+                }
+            ]
         },
         {
             name: 'Funções e Permissões',
@@ -173,11 +198,65 @@ export function Sidebar({ isOpen, setIsOpen, capabilities, currentPath }: Sideba
                                 <div className="space-y-1">
                                     {administrationItems.map((item) => {
                                         if (!item.show) return null;
-                                        const isActive = currentPath.startsWith(item.href);
+                                        if (item.subItems) {
+                                            const isDropdownOpen = openDropdowns[item.name] || false;
+                                            const isParentActive = item.subItems.some(subItem => subItem.show && currentPath.startsWith(subItem.href));
+
+                                            return (
+                                                <div key={item.name} className="space-y-1">
+                                                    <button
+                                                        onClick={() => setOpenDropdowns(prev => ({ ...prev, [item.name]: !isDropdownOpen }))}
+                                                        className={`w-full flex items-center justify-between px-2 py-2 text-sm font-medium rounded-md transition-colors group
+                                                            ${isParentActive
+                                                                ? 'bg-indigo-50 text-indigo-600 dark:bg-indigo-900/50 dark:text-indigo-400'
+                                                                : 'text-gray-600 hover:bg-gray-50 hover:text-gray-900 dark:text-gray-300 dark:hover:bg-gray-700 dark:hover:text-white'
+                                                            }`}
+                                                    >
+                                                        <div className="flex items-center">
+                                                            {item.icon}
+                                                            {item.name}
+                                                        </div>
+                                                        <svg
+                                                            className={`w-4 h-4 transition-transform duration-200 ${isDropdownOpen ? 'transform rotate-180' : ''} ${isParentActive ? 'text-indigo-600 dark:text-indigo-400' : 'text-gray-400 group-hover:text-gray-500 dark:text-gray-500 dark:group-hover:text-gray-400'}`}
+                                                            fill="none"
+                                                            viewBox="0 0 24 24"
+                                                            stroke="currentColor"
+                                                        >
+                                                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
+                                                        </svg>
+                                                    </button>
+
+                                                    {isDropdownOpen && (
+                                                        <div className="pl-10 space-y-1">
+                                                            {item.subItems.map(subItem => {
+                                                                if (!subItem.show) return null;
+                                                                const isSubActive = currentPath.startsWith(subItem.href);
+                                                                return (
+                                                                    <Link
+                                                                        key={subItem.name}
+                                                                        href={subItem.href}
+                                                                        className={`
+                                                                            flex items-center px-2 py-2 text-sm font-medium rounded-md group transition-colors
+                                                                            ${isSubActive
+                                                                                ? 'bg-indigo-50 text-indigo-600 dark:bg-indigo-900/50 dark:text-indigo-400'
+                                                                                : 'text-gray-600 hover:bg-gray-50 hover:text-gray-900 dark:text-gray-300 dark:hover:bg-gray-700 dark:hover:text-white'}
+                                                                        `}
+                                                                    >
+                                                                        {subItem.name}
+                                                                    </Link>
+                                                                );
+                                                            })}
+                                                        </div>
+                                                    )}
+                                                </div>
+                                            );
+                                        }
+
+                                        const isActive = item.href && currentPath.startsWith(item.href);
                                         return (
                                             <Link
                                                 key={item.name}
-                                                href={item.href}
+                                                href={item.href as string}
                                                 className={`
                                                     flex items-center px-2 py-2 text-sm font-medium rounded-md group transition-colors
                                                     ${isActive

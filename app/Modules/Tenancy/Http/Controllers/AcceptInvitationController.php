@@ -61,9 +61,10 @@ class AcceptInvitationController extends Controller
             // Remove context from session
             session()->forget('pending_invitation');
 
-            // Explicitly do NOT set tenant_id, so they remain without TenantContext until approved.
+            // Set tenant_id so they can access the tenant immediately
+            session(['tenant_id' => $invitation->tenant_id]);
 
-            return redirect()->route('pending-approval')->with('success', 'Convite aceito com sucesso. Aguardando aprovação.');
+            return redirect()->route('dashboard')->with('success', 'Convite aceito com sucesso.');
         } catch (\Exception $e) {
             $status = $e->getCode() ?: 400;
             if ($status < 400 || $status >= 600) {

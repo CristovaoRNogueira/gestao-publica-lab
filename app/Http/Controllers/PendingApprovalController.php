@@ -27,15 +27,6 @@ class PendingApprovalController extends Controller
             return redirect()->route('tenants.create');
         }
 
-        return Inertia::render('PendingApproval', [
-            'memberships' => $pendingMemberships->map(function ($membership) {
-                return [
-                    'id' => $membership->id,
-                    'tenant_name' => $membership->tenant->name,
-                    'unit_name' => $membership->organizationUnit ? $membership->organizationUnit->name : null,
-                    'created_at' => $membership->created_at->toIso8601String(),
-                ];
-            })
-        ]);
+        return Inertia::render('PendingApproval');
     }
 }

@@ -43,7 +43,7 @@ class AcceptInvitationService
             $membership = $user->memberships()->firstOrCreate(
                 ['tenant_id' => $invitation->tenant_id],
                 [
-                    'status' => \App\Modules\Tenancy\Models\Membership::STATUS_PENDING,
+                    'status' => \App\Modules\Tenancy\Models\Membership::STATUS_ACTIVE,
                     'organization_unit_id' => $invitation->organization_unit_id,
                 ]
             );
@@ -54,7 +54,7 @@ class AcceptInvitationService
             }
 
             $membership->update([
-                'status' => \App\Modules\Tenancy\Models\Membership::STATUS_PENDING,
+                'status' => \App\Modules\Tenancy\Models\Membership::STATUS_ACTIVE,
                 'organization_unit_id' => $invitation->organization_unit_id,
             ]);
 

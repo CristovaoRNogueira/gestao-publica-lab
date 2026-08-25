@@ -12,10 +12,31 @@ class TenantInvitationNotification extends Notification implements ShouldQueue
 {
     use Queueable;
 
+    private ?TenantInvitation $loadedInvitation = null;
+
     public function __construct(
-        public readonly TenantInvitation $invitation,
+        public readonly int $invitation_id,
         public readonly string $token
     ) {
+    }
+
+    public function shouldSend(object $notifiable, string $channel): bool
+    {
+        $this->loadedInvitation = TenantInvitation::with(['tenant', 'inviter'])->find($this->invitation_id);
+
+        if (!$this->loadedInvitation) {
+            return false;
+        }
+
+        if ($this->loadedInvitation->status !== 'pending' || $this->loadedInvitation->expires_at->isPast()) {
+            return false;
+        }
+
+        if (hash('sha256', $this->token) !== $this->loadedInvitation->token_hash) {
+            return false;
+        }
+
+        return true;
     }
 
     public function via(object $notifiable): array
@@ -25,14 +46,18 @@ class TenantInvitationNotification extends Notification implements ShouldQueue
 
     public function toMail(object $notifiable): MailMessage
     {
-        $tenantName = $this->invitation->tenant->name;
-        $inviterName = $this->invitation->inviter->name;
+        if (!$this->loadedInvitation) {
+            $this->loadedInvitation = TenantInvitation::with(['tenant', 'inviter'])->findOrFail($this->invitation_id);
+        }
+
+        $tenantName = $this->loadedInvitation->tenant->name;
+        $inviterName = $this->loadedInvitation->inviter->name;
         $url = url('/invites/' . $this->token);
 
         return (new MailMessage)
             ->subject("Convite para participar de {$tenantName}")
             ->line("Você foi convidado por {$inviterName} para participar de {$tenantName}.")
             ->action('Aceitar Convite', $url)
-            ->line("Este convite expira em " . $this->invitation->expires_at->format('d/m/Y H:i') . ".");
+            ->line("Este convite expira em " . $this->loadedInvitation->expires_at->format('d/m/Y H:i') . ".");
     }
 }

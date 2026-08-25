@@ -99,4 +99,30 @@ class InertiaSharedPropsTest extends TestCase
                 ->where('flash.error', 'Test error')
             );
     }
+
+    public function test_shared_props_array_flash_messages()
+    {
+        $user = User::factory()->create();
+        $tenant = Tenant::create(['name' => 'Active', 'slug' => 'active']);
+        $user->memberships()->create(['tenant_id' => $tenant->id, 'status' => \App\Modules\Tenancy\Models\Membership::STATUS_ACTIVE]);
+
+        $this->actingAs($user)
+            ->withSession([
+                'flash' => [
+                    'success' => 'Array success',
+                    'error' => 'Array error',
+                    'warning' => 'Array warning',
+                    'info' => 'Array info',
+                    'custom_link' => 'https://example.com'
+                ]
+            ])
+            ->get('/dashboard')
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('flash.success', 'Array success')
+                ->where('flash.error', 'Array error')
+                ->where('flash.warning', 'Array warning')
+                ->where('flash.info', 'Array info')
+                ->where('flash.custom_link', 'https://example.com')
+            );
+    }
 }

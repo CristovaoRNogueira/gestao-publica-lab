@@ -25,6 +25,10 @@ Route::middleware('guest')->group(function () {
 
 // Public global route (no auth required to view)
 Route::get('invites/{token}', [\App\Modules\Tenancy\Http\Controllers\AcceptInvitationController::class, 'show'])->name('invites.show');
+Route::get('join/{token}', [\App\Modules\Tenancy\Http\Controllers\PublicJoinLinkController::class, 'show'])->name('join-links.public.show');
+Route::post('join/{token}', [\App\Modules\Tenancy\Http\Controllers\PublicJoinLinkController::class, 'store'])
+    ->middleware('throttle:10,1')
+    ->name('join-links.public.store');
 
 Route::middleware('auth')->group(function () {
     Route::post('/logout', [LoginController::class, 'logout'])->name('logout');
@@ -63,6 +67,13 @@ Route::middleware('auth')->group(function () {
         Route::post('invitations', [\App\Modules\Tenancy\Http\Controllers\InvitationController::class, 'store'])->name('invitations.store');
         Route::post('invitations/{invitation}/resend', [\App\Modules\Tenancy\Http\Controllers\InvitationController::class, 'resend'])->name('invitations.resend');
         Route::patch('invitations/{invitation}/revoke', [\App\Modules\Tenancy\Http\Controllers\InvitationController::class, 'revoke'])->name('invitations.revoke');
+        Route::delete('invitations/{invitation}', [\App\Modules\Tenancy\Http\Controllers\InvitationController::class, 'destroy'])->name('invitations.destroy');
+
+        // Join Links
+        Route::get('join-links', [\App\Modules\Tenancy\Http\Controllers\TenantJoinLinkController::class, 'index'])->name('join-links.index');
+        Route::post('join-links', [\App\Modules\Tenancy\Http\Controllers\TenantJoinLinkController::class, 'store'])->name('join-links.store');
+        Route::patch('join-links/{join_link}/revoke', [\App\Modules\Tenancy\Http\Controllers\TenantJoinLinkController::class, 'revoke'])->name('join-links.revoke');
+        Route::delete('join-links/{join_link}', [\App\Modules\Tenancy\Http\Controllers\TenantJoinLinkController::class, 'destroy'])->name('join-links.destroy');
 
         Route::get('/settings/organization', [\App\Modules\Tenancy\Http\Controllers\TenantSettingsController::class, 'edit'])->name('organization.settings.edit');
         Route::patch('/settings/organization', [\App\Modules\Tenancy\Http\Controllers\TenantSettingsController::class, 'update'])->name('organization.settings.update');
@@ -90,11 +101,13 @@ Route::middleware('auth')->group(function () {
             ->only(['index', 'create', 'store', 'edit', 'update', 'destroy']);
 
         Route::resource('memberships', \App\Modules\Tenancy\Http\Controllers\MembershipController::class)
-            ->only(['index', 'edit']);
+            ->only(['index', 'edit', 'destroy']);
 
         Route::post('memberships/manual', [\App\Modules\Tenancy\Http\Controllers\MembershipController::class, 'storeManual'])
             ->name('memberships.manual');
 
+        Route::post('memberships/{membership}/reset-password-link', [\App\Modules\Tenancy\Http\Controllers\MembershipController::class, 'generatePasswordResetLink'])
+            ->name('memberships.reset-password-link');
         Route::patch('memberships/{membership}/activate', [\App\Modules\Tenancy\Http\Controllers\MembershipController::class, 'activate'])
             ->name('memberships.activate');
 

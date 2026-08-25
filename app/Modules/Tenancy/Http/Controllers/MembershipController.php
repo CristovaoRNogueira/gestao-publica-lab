@@ -12,6 +12,7 @@ use Inertia\Inertia;
 use Inertia\Response;
 use Illuminate\Http\RedirectResponse;
 use App\Modules\Tenancy\Services\MembershipStatusService;
+use App\Modules\Tenancy\Services\DeleteMembershipService;
 
 class MembershipController extends Controller
 {
@@ -30,12 +31,20 @@ class MembershipController extends Controller
             abort(403);
         }
 
-        $memberships = Membership::with(['user', 'roles.permissions'])
-            ->where('tenant_id', $tenant->id)
-            ->get();
+        $query = Membership::with(['user', 'roles.permissions'])
+            ->where('tenant_id', $tenant->id);
 
         $actorMembership = $this->tenantContext->getMembership();
         $scopeService = app(\App\Modules\Tenancy\Services\OrganizationScope::class);
+
+        if (!$scopeService->hasGlobalScope($actorMembership)) {
+            $manageableUnitIds = $scopeService->getManageableUnitIds($actorMembership);
+            $query->whereIn('organization_unit_id', $manageableUnitIds);
+        }
+
+        $memberships = $query->get();
+
+
 
         $availableUnits = \App\Modules\Tenancy\Models\OrganizationUnit::where('tenant_id', $tenant->id)
             ->get()
@@ -86,6 +95,23 @@ class MembershipController extends Controller
         return back()->with('flash', ['success' => 'Membro ativado com sucesso.']);
     }
 
+    public function generatePasswordResetLink(Membership $membership): RedirectResponse
+    {
+        Gate::authorize('resetPassword', [Membership::class, $membership]);
+
+        $user = $membership->user;
+        $token = \Illuminate\Support\Facades\Password::broker()->createToken($user);
+        $link = url(route('password.reset', [
+            'token' => $token,
+            'email' => $user->email,
+        ], false));
+
+        return back()->with('flash', [
+            'success' => 'Link de redefinição de senha gerado com sucesso.',
+            'password_setup_link' => $link,
+        ]);
+    }
+
     public function deactivate(Membership $membership): RedirectResponse
     {
         Gate::authorize('deactivate', [Membership::class, $membership]);
@@ -128,6 +154,8 @@ class MembershipController extends Controller
             'email' => ['required', 'string', 'email', 'max:255'],
             'role_id' => ['required', 'integer', 'exists:roles,id'],
             'organization_unit_id' => ['nullable', 'integer', 'exists:organization_units,id'],
+            'access_mode' => ['required', 'string', 'in:password,link'],
+            'password' => ['nullable', 'required_if:access_mode,password', 'string', \Illuminate\Validation\Rules\Password::defaults(), 'confirmed'],
         ]);
 
         try {
@@ -135,14 +163,19 @@ class MembershipController extends Controller
                 $validated['name'],
                 $validated['email'],
                 $validated['role_id'],
-                $validated['organization_unit_id'] ?? null
+                $validated['organization_unit_id'] ?? null,
+                $validated['access_mode'],
+                $validated['password'] ?? null
             );
 
-            $message = $result['created_user']
-                ? 'Membro adicionado com sucesso. Um e-mail foi enviado para que a pessoa defina sua senha.'
-                : 'Membro adicionado com sucesso.';
+            $flashData = ['success' => 'Membro adicionado com sucesso.'];
 
-            return back()->with('flash', ['success' => $message]);
+            if ($result['created_user'] && $result['password_setup_link']) {
+                $flashData['success'] = 'Membro adicionado com sucesso. Copie o link gerado para que a pessoa possa definir sua senha.';
+                $flashData['password_setup_link'] = $result['password_setup_link'];
+            }
+
+            return back()->with('flash', $flashData);
         } catch (\Symfony\Component\HttpKernel\Exception\HttpException $e) {
             if (request()->hasHeader('X-Inertia')) {
                 return back()->with('error', $e->getMessage());
@@ -154,5 +187,21 @@ class MembershipController extends Controller
             }
             abort(400, $e->getMessage());
         }
+    }
+
+    public function destroy(Membership $membership, DeleteMembershipService $deleteService): RedirectResponse
+    {
+        Gate::authorize('delete', [Membership::class, $membership]);
+
+        try {
+            $deleteService->execute($membership);
+        } catch (\App\Modules\Tenancy\Exceptions\CannotRemoveLastAdminException|\DomainException $e) {
+            if (request()->hasHeader('X-Inertia')) {
+                return back()->with('error', $e->getMessage());
+            }
+            abort(409, $e->getMessage());
+        }
+
+        return back()->with('flash', ['success' => 'Membro excluído com sucesso.']);
     }
 }

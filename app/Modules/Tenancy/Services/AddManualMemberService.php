@@ -25,7 +25,7 @@ class AddManualMemberService
     /**
      * @return array{user: User, membership: Membership, role: Role, created_user: bool, created_membership: bool}
      */
-    public function execute(string $name, string $email, int $roleId, ?int $organizationUnitId): array
+    public function execute(string $name, string $email, int $roleId, ?int $organizationUnitId, string $accessMode = 'link', ?string $password = null): array
     {
         $tenantId = $this->context->getTenant()?->id;
         $actorMembership = $this->context->getMembership();
@@ -36,7 +36,7 @@ class AddManualMemberService
 
         $email = mb_strtolower(trim($email));
 
-        return DB::transaction(function () use ($name, $email, $roleId, $organizationUnitId, $tenantId, $actorMembership) {
+        return DB::transaction(function () use ($name, $email, $roleId, $organizationUnitId, $accessMode, $password, $tenantId, $actorMembership) {
             // 1. Role validation
             $role = Role::find($roleId);
             if (!$role || $role->tenant_id !== $tenantId) {
@@ -61,10 +61,12 @@ class AddManualMemberService
             $createdUser = false;
 
             if (!$user) {
+                $userPassword = ($accessMode === 'password' && $password) ? Hash::make($password) : Hash::make(Str::random(60));
+
                 $user = User::create([
                     'name' => $name,
                     'email' => $email,
-                    'password' => Hash::make(Str::random(60)),
+                    'password' => $userPassword,
                 ]);
                 $createdUser = true;
             } else {
@@ -118,20 +120,23 @@ class AddManualMemberService
             // 6. Role Assignment
             $this->roleAssignmentService->assignRole($actorMembership, $membership, $role->id);
 
+            $passwordSetupLink = null;
+            if ($createdUser && $accessMode === 'link') {
+                $token = \Illuminate\Support\Facades\Password::broker()->createToken($user);
+                $passwordSetupLink = url(route('password.reset', [
+                    'token' => $token,
+                    'email' => $user->getEmailForPasswordReset(),
+                ], false));
+            }
+
             $result = [
                 'user' => $user,
                 'membership' => $membership,
                 'role' => $role,
                 'created_user' => $createdUser,
                 'created_membership' => $createdMembership,
+                'password_setup_link' => $passwordSetupLink,
             ];
-
-            if ($createdUser) {
-                $token = \Illuminate\Support\Facades\Password::broker()->createToken($user);
-                DB::afterCommit(function () use ($user, $token) {
-                    $user->notify(new \App\Notifications\AccountActivationNotification($token));
-                });
-            }
 
             return $result;
         });

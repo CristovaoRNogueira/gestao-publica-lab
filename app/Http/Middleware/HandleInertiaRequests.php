@@ -99,12 +99,17 @@ class HandleInertiaRequests extends Middleware
                     'capabilities' => $platformCapabilities,
                 ],
             ],
-            'flash' => [
-                'success' => fn () => $request->session()->get('success'),
-                'error' => fn () => $request->session()->get('error'),
-                'warning' => fn () => $request->session()->get('warning'),
-                'info' => fn () => $request->session()->get('info'),
-            ],
+            'flash' => function () use ($request) {
+                return array_merge(
+                    (array) $request->session()->get('flash', []),
+                    [
+                        'success' => $request->session()->get('success') ?? $request->session()->get('flash.success'),
+                        'error' => $request->session()->get('error') ?? $request->session()->get('flash.error'),
+                        'warning' => $request->session()->get('warning') ?? $request->session()->get('flash.warning'),
+                        'info' => $request->session()->get('info') ?? $request->session()->get('flash.info'),
+                    ]
+                );
+            },
         ]);
     }
 

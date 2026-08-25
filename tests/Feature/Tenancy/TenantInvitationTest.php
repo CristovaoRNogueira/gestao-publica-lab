@@ -308,7 +308,7 @@ class TenantInvitationTest extends TestCase
         ]);
 
         $this->actingAs($user);
-        $this->post("/invites/{$token}")->assertRedirect('/pending-approval');
+        $this->post("/invites/{$token}")->assertRedirect('/dashboard');
 
         $invitation->refresh();
         $this->assertEquals('accepted', $invitation->status);
@@ -317,7 +317,7 @@ class TenantInvitationTest extends TestCase
         $this->assertDatabaseHas('memberships', [
             'user_id' => $user->id,
             'tenant_id' => $invitation->tenant_id,
-            'status' => \App\Modules\Tenancy\Models\Membership::STATUS_PENDING,
+            'status' => \App\Modules\Tenancy\Models\Membership::STATUS_ACTIVE,
         ]);
 
         $membership = Membership::where('user_id', $user->id)->where('tenant_id', $invitation->tenant_id)->first();
@@ -361,13 +361,13 @@ class TenantInvitationTest extends TestCase
         ]);
 
         $this->actingAs($user);
-        $this->post("/invites/{$token}")->assertRedirect('/pending-approval');
+        $this->post("/invites/{$token}")->assertRedirect('/dashboard');
 
         $invitation->refresh();
         $this->assertEquals('accepted', $invitation->status);
 
         $membership->refresh();
-        $this->assertEquals(\App\Modules\Tenancy\Models\Membership::STATUS_PENDING, $membership->status);
+        $this->assertEquals(\App\Modules\Tenancy\Models\Membership::STATUS_ACTIVE, $membership->status);
         $this->assertTrue($membership->roles->contains($invitation->role_id));
     }
     public function test_new_user_starts_registration_via_invitation()
@@ -453,10 +453,10 @@ class TenantInvitationTest extends TestCase
         ]);
 
         $this->actingAs($user);
-        $this->post("/invites/{$token}")->assertRedirect('/pending-approval');
+        $this->post("/invites/{$token}")->assertRedirect('/dashboard');
 
         $membership->refresh();
-        $this->assertEquals(\App\Modules\Tenancy\Models\Membership::STATUS_PENDING, $membership->status);
+        $this->assertEquals(\App\Modules\Tenancy\Models\Membership::STATUS_ACTIVE, $membership->status);
     }
 
     public function test_tenant_admin_cannot_invite_to_organization_unit_outside_scope()
@@ -540,5 +540,216 @@ class TenantInvitationTest extends TestCase
             'role_id' => $role->id,
             'organization_unit_id' => $foreignUnit->id
         ])->assertSessionHasErrors(['organization_unit_id']);
+    }
+
+    // Deletion Tests
+
+    public function test_pending_can_be_deleted()
+    {
+        $tenant = Tenant::create(['name' => 'T', 'slug' => 't-del-1', 'is_active' => true]);
+        $admin = $this->createAdmin($tenant);
+        $role = Role::create(['name' => 'R', 'slug' => 'r-1', 'tenant_id' => $tenant->id]);
+        $invitation = TenantInvitation::create(['tenant_id' => $tenant->id, 'email' => 'a@a.com', 'role_id' => $role->id, 'status' => 'pending', 'token_hash' => 'hash1', 'expires_at' => now()->addDays(1), 'invited_by_user_id' => $admin->id]);
+
+        $this->actingAs($admin)->withSession(['tenant_id' => $tenant->id])
+             ->delete("/invitations/{$invitation->id}")
+             ->assertRedirect()
+             ->assertSessionHas('success', 'Convite excluído com sucesso.');
+
+        $this->assertDatabaseMissing('tenant_invitations', ['id' => $invitation->id]);
+    }
+
+    public function test_revoked_can_be_deleted()
+    {
+        $tenant = Tenant::create(['name' => 'T', 'slug' => 't-del-2', 'is_active' => true]);
+        $admin = $this->createAdmin($tenant);
+        $role = Role::create(['name' => 'R', 'slug' => 'r-2', 'tenant_id' => $tenant->id]);
+        $invitation = TenantInvitation::create(['tenant_id' => $tenant->id, 'email' => 'a@a.com', 'role_id' => $role->id, 'status' => 'revoked', 'token_hash' => 'hash2', 'expires_at' => now()->addDays(1), 'invited_by_user_id' => $admin->id, 'revoked_at' => now()]);
+
+        $this->actingAs($admin)->withSession(['tenant_id' => $tenant->id])
+             ->delete("/invitations/{$invitation->id}")
+             ->assertRedirect();
+
+        $this->assertDatabaseMissing('tenant_invitations', ['id' => $invitation->id]);
+    }
+
+    public function test_expired_can_be_deleted()
+    {
+        $tenant = Tenant::create(['name' => 'T', 'slug' => 't-del-3', 'is_active' => true]);
+        $admin = $this->createAdmin($tenant);
+        $role = Role::create(['name' => 'R', 'slug' => 'r-3', 'tenant_id' => $tenant->id]);
+        $invitation = TenantInvitation::create(['tenant_id' => $tenant->id, 'email' => 'a@a.com', 'role_id' => $role->id, 'status' => 'expired', 'token_hash' => 'hash3', 'expires_at' => now()->subDays(1), 'invited_by_user_id' => $admin->id]);
+
+        $this->actingAs($admin)->withSession(['tenant_id' => $tenant->id])
+             ->delete("/invitations/{$invitation->id}")
+             ->assertRedirect();
+
+        $this->assertDatabaseMissing('tenant_invitations', ['id' => $invitation->id]);
+    }
+
+    public function test_accepted_cannot_be_deleted()
+    {
+        $tenant = Tenant::create(['name' => 'T', 'slug' => 't-del-4', 'is_active' => true]);
+        $admin = $this->createAdmin($tenant);
+        $role = Role::create(['name' => 'R', 'slug' => 'r-4', 'tenant_id' => $tenant->id]);
+        $user = User::factory()->create();
+        $membership = Membership::create(['tenant_id' => $tenant->id, 'user_id' => $user->id, 'status' => \App\Modules\Tenancy\Models\Membership::STATUS_ACTIVE]);
+        $invitation = TenantInvitation::create(['tenant_id' => $tenant->id, 'email' => $user->email, 'role_id' => $role->id, 'status' => 'accepted', 'token_hash' => 'hash4', 'expires_at' => now()->addDays(1), 'invited_by_user_id' => $admin->id, 'accepted_at' => now()]);
+
+        $this->actingAs($admin)->withSession(['tenant_id' => $tenant->id])
+             ->delete("/invitations/{$invitation->id}")
+             ->assertStatus(409)
+             ->assertSee('já foi aceito e deve ser preservado');
+
+        // Verify preservation
+        $this->assertDatabaseHas('tenant_invitations', ['id' => $invitation->id]);
+        $this->assertDatabaseHas('users', ['id' => $user->id]);
+        $this->assertDatabaseHas('memberships', ['id' => $membership->id]);
+    }
+
+    public function test_tenant_isolation_on_deletion()
+    {
+        $tenantA = Tenant::create(['name' => 'TA', 'slug' => 'ta-del', 'is_active' => true]);
+        $tenantB = Tenant::create(['name' => 'TB', 'slug' => 'tb-del', 'is_active' => true]);
+
+        $adminA = $this->createAdmin($tenantA);
+        $roleB = Role::create(['name' => 'RB', 'slug' => 'rb', 'tenant_id' => $tenantB->id]);
+        $invitationB = TenantInvitation::create(['tenant_id' => $tenantB->id, 'email' => 'b@b.com', 'role_id' => $roleB->id, 'status' => 'pending', 'token_hash' => 'hash-b', 'expires_at' => now()->addDays(1), 'invited_by_user_id' => User::factory()->create()->id]);
+
+        $this->actingAs($adminA)->withSession(['tenant_id' => $tenantB->id])
+             ->delete("/invitations/{$invitationB->id}")
+             ->assertForbidden();
+
+        $this->assertDatabaseHas('tenant_invitations', ['id' => $invitationB->id]);
+    }
+
+    public function test_user_without_permission_receives_403()
+    {
+        $tenant = Tenant::create(['name' => 'T', 'slug' => 't-del-perm', 'is_active' => true]);
+        $user = User::factory()->create();
+        Membership::create(['user_id' => $user->id, 'tenant_id' => $tenant->id, 'status' => \App\Modules\Tenancy\Models\Membership::STATUS_ACTIVE]);
+        // No roles, no permissions
+
+        $role = Role::create(['name' => 'R', 'slug' => 'r-p', 'tenant_id' => $tenant->id]);
+        $invitation = TenantInvitation::create(['tenant_id' => $tenant->id, 'email' => 'a@a.com', 'role_id' => $role->id, 'status' => 'pending', 'token_hash' => 'hash-p', 'expires_at' => now()->addDays(1), 'invited_by_user_id' => $user->id]);
+
+        $this->actingAs($user)->withSession(['tenant_id' => $tenant->id])
+             ->delete("/invitations/{$invitation->id}")
+             ->assertForbidden();
+    }
+
+    public function test_organization_scope_is_respected_on_deletion()
+    {
+        $tenant = Tenant::create(['name' => 'T', 'slug' => 't-del-scope', 'is_active' => true]);
+        $unitA = \App\Modules\Tenancy\Models\OrganizationUnit::create(['tenant_id' => $tenant->id, 'name' => 'A', 'slug' => 'a', 'type' => 'departamento']);
+        $unitB = \App\Modules\Tenancy\Models\OrganizationUnit::create(['tenant_id' => $tenant->id, 'name' => 'B', 'slug' => 'b', 'type' => 'departamento']);
+
+        // Local Admin A
+        $adminA = User::factory()->create();
+        $memA = Membership::create(['user_id' => $adminA->id, 'tenant_id' => $tenant->id, 'status' => \App\Modules\Tenancy\Models\Membership::STATUS_ACTIVE, 'organization_unit_id' => $unitA->id]);
+        $roleLocal = Role::create(['tenant_id' => $tenant->id, 'name' => 'Local Admin', 'slug' => 'local-admin']);
+        $roleLocal->permissions()->attach(\App\Modules\Tenancy\Models\Permission::where('slug', PermissionSlug::INVITATIONS_MANAGE->value)->first()->id);
+        $memA->roles()->attach($roleLocal->id);
+
+        $role = Role::create(['name' => 'R', 'slug' => 'r-scope', 'tenant_id' => $tenant->id]);
+
+        // Invitation for Unit B
+        $invitationB = TenantInvitation::create(['tenant_id' => $tenant->id, 'email' => 'b@b.com', 'role_id' => $role->id, 'status' => 'pending', 'organization_unit_id' => $unitB->id, 'token_hash' => 'hash-sc-b', 'expires_at' => now()->addDays(1), 'invited_by_user_id' => $adminA->id]);
+
+        // Admin A tries to delete invitation B
+        $this->actingAs($adminA)->withSession(['tenant_id' => $tenant->id])
+             ->delete("/invitations/{$invitationB->id}")
+             ->assertForbidden();
+
+        // Admin A deletes invitation A
+        $invitationA = TenantInvitation::create(['tenant_id' => $tenant->id, 'email' => 'a@a.com', 'role_id' => $role->id, 'status' => 'pending', 'organization_unit_id' => $unitA->id, 'token_hash' => 'hash-sc-a', 'expires_at' => now()->addDays(1), 'invited_by_user_id' => $adminA->id]);
+        $this->actingAs($adminA)->withSession(['tenant_id' => $tenant->id])
+             ->delete("/invitations/{$invitationA->id}")
+             ->assertRedirect();
+
+        $this->assertDatabaseHas('tenant_invitations', ['id' => $invitationB->id]);
+        $this->assertDatabaseMissing('tenant_invitations', ['id' => $invitationA->id]);
+    }
+
+    // Notification Tests
+
+    public function test_notification_with_existing_invitation_sends_normally()
+    {
+        $tenant = Tenant::create(['name' => 'T', 'slug' => 't-notif-1', 'is_active' => true]);
+        $inviter = User::factory()->create();
+        $role = Role::create(['name' => 'R', 'slug' => 'r-n1', 'tenant_id' => $tenant->id]);
+        $token = 'token123';
+        $invitation = TenantInvitation::create(['tenant_id' => $tenant->id, 'email' => 'n1@example.com', 'role_id' => $role->id, 'status' => 'pending', 'token_hash' => hash('sha256', $token), 'expires_at' => now()->addDays(1), 'invited_by_user_id' => $inviter->id]);
+
+        $notification = new TenantInvitationNotification($invitation->id, $token);
+
+        $notifiable = new \Illuminate\Notifications\AnonymousNotifiable();
+        $notifiable->route('mail', 'n1@example.com');
+
+        $this->assertTrue($notification->shouldSend($notifiable, 'mail'));
+
+        $mail = $notification->toMail($notifiable);
+        $this->assertNotNull($mail);
+    }
+
+    public function test_queued_notification_does_not_fail_if_invitation_is_deleted()
+    {
+        $tenant = Tenant::create(['name' => 'T', 'slug' => 't-notif-2', 'is_active' => true]);
+        $inviter = User::factory()->create();
+        $role = Role::create(['name' => 'R', 'slug' => 'r-n2', 'tenant_id' => $tenant->id]);
+        $token = 'token123';
+        $invitation = TenantInvitation::create(['tenant_id' => $tenant->id, 'email' => 'n2@example.com', 'role_id' => $role->id, 'status' => 'pending', 'token_hash' => hash('sha256', $token), 'expires_at' => now()->addDays(1), 'invited_by_user_id' => $inviter->id]);
+
+        $notification = new TenantInvitationNotification($invitation->id, $token);
+        $notifiable = new \Illuminate\Notifications\AnonymousNotifiable();
+
+        // Excluir convite antes de processar
+        $invitation->delete();
+
+        $this->assertFalse($notification->shouldSend($notifiable, 'mail'));
+    }
+
+    public function test_queued_notification_does_not_send_if_revoked()
+    {
+        $tenant = Tenant::create(['name' => 'T', 'slug' => 't-notif-3', 'is_active' => true]);
+        $inviter = User::factory()->create();
+        $role = Role::create(['name' => 'R', 'slug' => 'r-n3', 'tenant_id' => $tenant->id]);
+        $token = 'token123';
+        $invitation = TenantInvitation::create(['tenant_id' => $tenant->id, 'email' => 'n3@example.com', 'role_id' => $role->id, 'status' => 'pending', 'token_hash' => hash('sha256', $token), 'expires_at' => now()->addDays(1), 'invited_by_user_id' => $inviter->id]);
+
+        $notification = new TenantInvitationNotification($invitation->id, $token);
+        $notifiable = new \Illuminate\Notifications\AnonymousNotifiable();
+
+        // Revogar convite antes de processar
+        $invitation->update(['status' => 'revoked']);
+
+        $this->assertFalse($notification->shouldSend($notifiable, 'mail'));
+    }
+
+    public function test_queued_notification_does_not_send_with_old_token()
+    {
+        $tenant = Tenant::create(['name' => 'T', 'slug' => 't-notif-4', 'is_active' => true]);
+        $inviter = User::factory()->create();
+        $role = Role::create(['name' => 'R', 'slug' => 'r-n4', 'tenant_id' => $tenant->id]);
+        $invitation = TenantInvitation::create(['tenant_id' => $tenant->id, 'email' => 'n4@example.com', 'role_id' => $role->id, 'status' => 'pending', 'token_hash' => hash('sha256', 'new_token'), 'expires_at' => now()->addDays(1), 'invited_by_user_id' => $inviter->id]);
+
+        $notification = new TenantInvitationNotification($invitation->id, 'old_token');
+        $notifiable = new \Illuminate\Notifications\AnonymousNotifiable();
+
+        $this->assertFalse($notification->shouldSend($notifiable, 'mail'));
+    }
+
+    public function test_queued_notification_does_not_send_if_expired()
+    {
+        $tenant = Tenant::create(['name' => 'T', 'slug' => 't-notif-5', 'is_active' => true]);
+        $inviter = User::factory()->create();
+        $role = Role::create(['name' => 'R', 'slug' => 'r-n5', 'tenant_id' => $tenant->id]);
+        $token = 'token123';
+        $invitation = TenantInvitation::create(['tenant_id' => $tenant->id, 'email' => 'n5@example.com', 'role_id' => $role->id, 'status' => 'pending', 'token_hash' => hash('sha256', $token), 'expires_at' => now()->subDays(1), 'invited_by_user_id' => $inviter->id]);
+
+        $notification = new TenantInvitationNotification($invitation->id, $token);
+        $notifiable = new \Illuminate\Notifications\AnonymousNotifiable();
+
+        $this->assertFalse($notification->shouldSend($notifiable, 'mail'));
     }
 }

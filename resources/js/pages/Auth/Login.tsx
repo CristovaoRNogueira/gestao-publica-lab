@@ -20,7 +20,7 @@ export default function Login() {
             <div className="min-h-screen flex items-center justify-center bg-gray-50 dark:bg-gray-900">
                 <div className="w-full max-w-md p-8 bg-white dark:bg-gray-800 rounded-lg shadow-md">
                     <h1 className="text-2xl font-bold text-gray-900 dark:text-white mb-6 text-center">
-                        Gestão Pública Lab
+                        SGPC
                     </h1>
 
                     <form onSubmit={handleSubmit} className="space-y-4">

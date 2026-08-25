@@ -26,8 +26,8 @@ class AccountActivationNotification extends ResetPassword
         ], false));
 
         return (new MailMessage)
-            ->subject('Convite Administrativo - Gestão Pública Lab')
-            ->line('Você foi adicionado à plataforma Gestão Pública Lab por um administrador.')
+            ->subject('Convite Administrativo - SGPC')
+            ->line('Você foi adicionado ao SGPC por um administrador.')
             ->line('Para acessar a plataforma, você precisa definir sua senha inicial.')
             ->action('Definir Minha Senha', $url)
             ->line('Este link de definição de senha expirará em ' . config('auth.passwords.'.config('auth.defaults.passwords').'.expire') . ' minutos.')

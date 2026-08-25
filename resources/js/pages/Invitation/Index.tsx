@@ -32,7 +32,7 @@ interface PageProps {
 
 export default function Index({ invitations }: PageProps) {
     const { auth } = usePage<any>().props;
-    const { patch, post } = useForm();
+    const { patch, post, delete: destroy, processing } = useForm();
 
     const handleResend = (id: number) => {
         if (confirm('Tem certeza que deseja reenviar este convite? O token anterior será invalidado.')) {
@@ -43,6 +43,12 @@ export default function Index({ invitations }: PageProps) {
     const handleRevoke = (id: number) => {
         if (confirm('Tem certeza que deseja revogar este convite? Ele não poderá mais ser aceito.')) {
             patch(`/invitations/${id}/revoke`);
+        }
+    };
+
+    const handleDelete = (id: number) => {
+        if (confirm('Tem certeza que deseja excluir este convite? Esta ação não pode ser desfeita.')) {
+            destroy(`/invitations/${id}`);
         }
     };
 
@@ -116,14 +122,23 @@ export default function Index({ invitations }: PageProps) {
                                             {new Date(invitation.created_at).toLocaleString()}
                                         </td>
                                         <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
-                                            {invitation.status === 'pending' && auth.capabilities.includes('invitations.manage') && (
+                                            {auth.capabilities.includes('invitations.manage') && (
                                                 <div className="flex justify-end space-x-3">
-                                                    <button onClick={() => handleResend(invitation.id)} className="text-blue-600 hover:text-blue-900 dark:text-blue-400 dark:hover:text-blue-300">
-                                                        Reenviar
-                                                    </button>
-                                                    <button onClick={() => handleRevoke(invitation.id)} className="text-red-600 hover:text-red-900 dark:text-red-400 dark:hover:text-red-300">
-                                                        Revogar
-                                                    </button>
+                                                    {invitation.status === 'pending' && (
+                                                        <>
+                                                            <button disabled={processing} onClick={() => handleResend(invitation.id)} className="text-blue-600 hover:text-blue-900 dark:text-blue-400 dark:hover:text-blue-300 disabled:opacity-50">
+                                                                Reenviar
+                                                            </button>
+                                                            <button disabled={processing} onClick={() => handleRevoke(invitation.id)} className="text-red-600 hover:text-red-900 dark:text-red-400 dark:hover:text-red-300 disabled:opacity-50">
+                                                                Revogar
+                                                            </button>
+                                                        </>
+                                                    )}
+                                                    {['pending', 'revoked', 'expired'].includes(invitation.status) && (
+                                                        <button disabled={processing} onClick={() => handleDelete(invitation.id)} className="text-red-600 hover:text-red-900 dark:text-red-400 dark:hover:text-red-300 disabled:opacity-50">
+                                                            Excluir
+                                                        </button>
+                                                    )}
                                                 </div>
                                             )}
                                         </td>

@@ -7,6 +7,7 @@ use App\Modules\Tenancy\Models\TenantInvitation;
 use App\Modules\Tenancy\Services\CreateInvitationService;
 use App\Modules\Tenancy\Services\ResendInvitationService;
 use App\Modules\Tenancy\Services\RevokeInvitationService;
+use App\Modules\Tenancy\Services\DeleteTenantInvitationService;
 use App\Modules\Tenancy\Models\Role;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -103,5 +104,25 @@ class InvitationController extends Controller
         $service->execute($invitation);
 
         return back()->with('success', 'Convite revogado com sucesso.');
+    }
+
+    public function destroy(TenantInvitation $invitation, DeleteTenantInvitationService $service)
+    {
+        $this->authorize('delete', $invitation);
+
+        if ($invitation->tenant_id !== app(\App\Modules\Tenancy\Context\TenantContext::class)->getTenant()->id) {
+            abort(404);
+        }
+
+        try {
+            $service->execute($invitation);
+        } catch (\DomainException $e) {
+            if (request()->hasHeader('X-Inertia')) {
+                return back()->with('error', $e->getMessage());
+            }
+            abort(409, $e->getMessage());
+        }
+
+        return redirect('/invitations')->with('success', 'Convite excluído com sucesso.');
     }
 }

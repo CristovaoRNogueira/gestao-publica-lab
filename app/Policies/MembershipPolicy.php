@@ -16,7 +16,11 @@ class MembershipPolicy
 
     public function viewAny(User $user): bool
     {
-        return $this->context->getMembership()?->hasPermission(PermissionSlug::MEMBERSHIPS_ROLES_MANAGE->value) ?? false;
+        $membership = $this->context->getMembership();
+        return $membership !== null && (
+            $membership->hasPermission(PermissionSlug::MEMBERSHIPS_MANAGE->value) ||
+            $membership->hasPermission(PermissionSlug::MEMBERSHIPS_ROLES_MANAGE->value)
+        );
     }
 
     public function create(User $user): bool
@@ -95,6 +99,34 @@ class MembershipPolicy
         }
 
         if (in_array($targetMembership->status, [Membership::STATUS_PENDING, Membership::STATUS_REJECTED])) {
+            return false;
+        }
+
+        return $this->belongsToActiveTenant($targetMembership)
+            && ($this->context->getMembership()?->hasPermission(PermissionSlug::MEMBERSHIPS_MANAGE->value) ?? false)
+            && $this->hasAuthorityOver($this->context->getMembership(), $targetMembership)
+            && $this->canManageScope($this->context->getMembership(), $targetMembership);
+    }
+
+    public function resetPassword(User $user, Membership $targetMembership): bool
+    {
+        if ($user->id === $targetMembership->user_id) {
+            return false;
+        }
+
+        if (in_array($targetMembership->status, [Membership::STATUS_PENDING, Membership::STATUS_REJECTED])) {
+            return false;
+        }
+
+        return $this->belongsToActiveTenant($targetMembership)
+            && ($this->context->getMembership()?->hasPermission(PermissionSlug::MEMBERSHIPS_MANAGE->value) ?? false)
+            && $this->hasAuthorityOver($this->context->getMembership(), $targetMembership)
+            && $this->canManageScope($this->context->getMembership(), $targetMembership);
+    }
+
+    public function delete(User $user, Membership $targetMembership): bool
+    {
+        if ($user->id === $targetMembership->user_id) {
             return false;
         }
 

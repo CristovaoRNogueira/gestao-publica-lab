@@ -83,7 +83,7 @@ class CreateInvitationService
         ]);
 
         Notification::route('mail', $normalizedEmail)
-            ->notify(new TenantInvitationNotification($invitation, $token));
+            ->notify(new TenantInvitationNotification($invitation->id, $token));
 
         return $invitation;
     }

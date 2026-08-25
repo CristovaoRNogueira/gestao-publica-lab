@@ -243,4 +243,65 @@ class MembershipManagementTest extends TestCase
 
         $response->assertForbidden();
     }
+
+    // -------------------------------------------------------------------------
+    // Password Reset Link
+    // -------------------------------------------------------------------------
+
+    public function test_can_generate_password_reset_link_for_active_membership(): void
+    {
+        $tenant = $this->createActiveTenant();
+        $userA = User::factory()->create();
+        $membershipA = Membership::create(['tenant_id' => $tenant->id, 'user_id' => $userA->id, 'status' => \App\Modules\Tenancy\Models\Membership::STATUS_ACTIVE]);
+        $this->grantPermission($tenant, $membershipA, PermissionSlug::MEMBERSHIPS_MANAGE->value);
+        $this->grantPermission($tenant, $membershipA, PermissionSlug::ORGANIZATION_SCOPE_GLOBAL->value);
+
+        $userB = User::factory()->create();
+        $membershipB = Membership::create(['tenant_id' => $tenant->id, 'user_id' => $userB->id, 'status' => \App\Modules\Tenancy\Models\Membership::STATUS_ACTIVE]);
+
+        $response = $this->actingAs($userA)
+            ->withSession(['tenant_id' => $tenant->id])
+            ->post("/memberships/{$membershipB->id}/reset-password-link");
+
+        $response->assertRedirect();
+        $response->assertSessionHas('flash.success', 'Link de redefinição de senha gerado com sucesso.');
+        $response->assertSessionHas('flash.password_setup_link');
+    }
+
+    public function test_can_generate_password_reset_link_for_inactive_membership(): void
+    {
+        $tenant = $this->createActiveTenant();
+        $userA = User::factory()->create();
+        $membershipA = Membership::create(['tenant_id' => $tenant->id, 'user_id' => $userA->id, 'status' => \App\Modules\Tenancy\Models\Membership::STATUS_ACTIVE]);
+        $this->grantPermission($tenant, $membershipA, PermissionSlug::MEMBERSHIPS_MANAGE->value);
+        $this->grantPermission($tenant, $membershipA, PermissionSlug::ORGANIZATION_SCOPE_GLOBAL->value);
+
+        $userB = User::factory()->create();
+        $membershipB = Membership::create(['tenant_id' => $tenant->id, 'user_id' => $userB->id, 'status' => \App\Modules\Tenancy\Models\Membership::STATUS_INACTIVE]);
+
+        $response = $this->actingAs($userA)
+            ->withSession(['tenant_id' => $tenant->id])
+            ->post("/memberships/{$membershipB->id}/reset-password-link");
+
+        $response->assertRedirect();
+        $response->assertSessionHas('flash.password_setup_link');
+    }
+
+    public function test_cannot_generate_password_reset_link_for_pending_membership(): void
+    {
+        $tenant = $this->createActiveTenant();
+        $userA = User::factory()->create();
+        $membershipA = Membership::create(['tenant_id' => $tenant->id, 'user_id' => $userA->id, 'status' => \App\Modules\Tenancy\Models\Membership::STATUS_ACTIVE]);
+        $this->grantPermission($tenant, $membershipA, PermissionSlug::MEMBERSHIPS_MANAGE->value);
+        $this->grantPermission($tenant, $membershipA, PermissionSlug::ORGANIZATION_SCOPE_GLOBAL->value);
+
+        $userB = User::factory()->create();
+        $membershipB = Membership::create(['tenant_id' => $tenant->id, 'user_id' => $userB->id, 'status' => \App\Modules\Tenancy\Models\Membership::STATUS_PENDING]);
+
+        $response = $this->actingAs($userA)
+            ->withSession(['tenant_id' => $tenant->id])
+            ->post("/memberships/{$membershipB->id}/reset-password-link");
+
+        $response->assertForbidden();
+    }
 }

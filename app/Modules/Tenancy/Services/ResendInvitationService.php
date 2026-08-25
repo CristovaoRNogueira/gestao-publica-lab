@@ -28,7 +28,7 @@ class ResendInvitationService
             ]);
 
             Notification::route('mail', $invitation->email)
-                ->notify(new TenantInvitationNotification($invitation, $token));
+                ->notify(new TenantInvitationNotification($invitation->id, $token));
 
             return $invitation;
         });

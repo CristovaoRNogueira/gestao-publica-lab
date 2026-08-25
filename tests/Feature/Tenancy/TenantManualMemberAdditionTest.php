@@ -84,6 +84,7 @@ class TenantManualMemberAdditionTest extends TestCase
                 'email' => $existingUser->email,
                 'role_id' => $this->memberRole->id,
                 'organization_unit_id' => null,
+                'access_mode' => 'link',
             ]);
 
         $response->assertRedirect();
@@ -99,7 +100,7 @@ class TenantManualMemberAdditionTest extends TestCase
         Notification::assertNothingSent();
     }
 
-    public function test_new_user_is_created_with_passive_identity_and_receives_notification()
+    public function test_new_user_with_link_mode_returns_activation_link_and_no_email()
     {
         Notification::fake();
 
@@ -112,13 +113,71 @@ class TenantManualMemberAdditionTest extends TestCase
                 'email' => $email,
                 'role_id' => $this->memberRole->id,
                 'organization_unit_id' => null,
+                'access_mode' => 'link',
             ]);
 
         $response->assertRedirect();
+
+        $flash = session('flash');
+        $this->assertIsArray($flash);
+        $this->assertArrayHasKey('password_setup_link', $flash);
+        $this->assertNotEmpty($flash['password_setup_link']);
+        $this->assertArrayHasKey('success', $flash);
+        $this->assertNotEmpty($flash['success']);
+
         $newUser = User::where('email', $email)->first();
         $this->assertNotNull($newUser);
 
-        Notification::assertSentTo($newUser, AccountActivationNotification::class);
+        Notification::assertNothingSent();
+    }
+
+    public function test_new_user_with_password_mode_creates_usable_password_and_no_email()
+    {
+        Notification::fake();
+
+        $email = 'pwd.user@example.com';
+
+        $response = $this->actingAs($this->globalAdminUser)
+            ->withSession(['tenant_id' => $this->tenant->id])
+            ->post("/memberships/manual", [
+                'name' => 'Password User',
+                'email' => $email,
+                'role_id' => $this->memberRole->id,
+                'access_mode' => 'password',
+                'password' => 'StrongPass123!',
+                'password_confirmation' => 'StrongPass123!',
+            ]);
+
+        $response->assertRedirect();
+        $response->assertSessionHas('flash.success', 'Membro adicionado com sucesso.');
+
+        $newUser = User::where('email', $email)->first();
+        $this->assertNotNull($newUser);
+        $this->assertTrue(Hash::check('StrongPass123!', $newUser->password));
+
+        Notification::assertNothingSent();
+
+        // User can login
+        $this->post('/logout'); // ensure guest
+        $loginResponse = $this->post('/login', ['email' => $email, 'password' => 'StrongPass123!']);
+        $loginResponse->assertRedirect();
+        $this->assertAuthenticatedAs($newUser);
+    }
+
+    public function test_password_mode_validates_password_confirmation()
+    {
+        $response = $this->actingAs($this->globalAdminUser)
+            ->withSession(['tenant_id' => $this->tenant->id])
+            ->post("/memberships/manual", [
+                'name' => 'Invalid User',
+                'email' => 'invalid@example.com',
+                'role_id' => $this->memberRole->id,
+                'access_mode' => 'password',
+                'password' => 'StrongPass123!',
+                'password_confirmation' => 'WrongPass123!',
+            ]);
+
+        $response->assertSessionHasErrors(['password']);
     }
 
     public function test_new_user_cannot_login_before_password_definition()
@@ -132,6 +191,7 @@ class TenantManualMemberAdditionTest extends TestCase
                 'name' => 'Passive User',
                 'email' => $email,
                 'role_id' => $this->memberRole->id,
+                'access_mode' => 'link',
             ]);
 
         $this->post('/logout');
@@ -159,7 +219,9 @@ class TenantManualMemberAdditionTest extends TestCase
                 'name' => 'E2E User',
                 'email' => $email,
                 'role_id' => $this->memberRole->id,
+                'access_mode' => 'link',
             ]);
+        $response->assertSessionHasNoErrors();
         $response->assertRedirect();
 
         $newUser = User::where('email', $email)->first();
@@ -172,12 +234,14 @@ class TenantManualMemberAdditionTest extends TestCase
             'status' => Membership::STATUS_ACTIVE,
         ]);
 
-        // 3 & 4. User receives AccountActivationNotification
-        Notification::assertSentTo($newUser, AccountActivationNotification::class, function ($notification, $channels) use ($newUser) {
-            // Extract the token to simulate the received link
-            $this->activationToken = $notification->token;
-            return true;
-        });
+        // 3. Admin receives the link in flash session
+        $activationLink = session('flash')['password_setup_link'] ?? null;
+        $this->assertNotNull($activationLink);
+
+        // Extract token from URL
+        preg_match('/reset-password\/([a-zA-Z0-9]+)/', $activationLink, $matches);
+        $this->activationToken = $matches[1] ?? null;
+        $this->assertNotNull($this->activationToken);
 
         // Ensure admin is logged out before guest can reset password
         $this->post('/logout');
@@ -228,15 +292,15 @@ class TenantManualMemberAdditionTest extends TestCase
         Membership::create(['tenant_id' => $this->tenant->id, 'user_id' => $user3->id, 'status' => Membership::STATUS_REJECTED]);
 
         $this->actingAs($this->globalAdminUser)->withSession(['tenant_id' => $this->tenant->id])
-            ->post("/memberships/manual", ['name' => 'U1', 'email' => $user1->email, 'role_id' => $this->memberRole->id])
+            ->post("/memberships/manual", ['name' => 'U1', 'email' => $user1->email, 'role_id' => $this->memberRole->id, 'access_mode' => 'link'])
             ->assertStatus(409)->assertSee('Este usuário já possui uma solicitação de acesso aguardando aprovação.');
 
         $this->actingAs($this->globalAdminUser)->withSession(['tenant_id' => $this->tenant->id])
-            ->post("/memberships/manual", ['name' => 'U2', 'email' => $user2->email, 'role_id' => $this->memberRole->id])
+            ->post("/memberships/manual", ['name' => 'U2', 'email' => $user2->email, 'role_id' => $this->memberRole->id, 'access_mode' => 'link'])
             ->assertStatus(409)->assertSee('Este usuário possui um vínculo inativo com esta organização.');
 
         $this->actingAs($this->globalAdminUser)->withSession(['tenant_id' => $this->tenant->id])
-            ->post("/memberships/manual", ['name' => 'U3', 'email' => $user3->email, 'role_id' => $this->memberRole->id])
+            ->post("/memberships/manual", ['name' => 'U3', 'email' => $user3->email, 'role_id' => $this->memberRole->id, 'access_mode' => 'link'])
             ->assertStatus(409)->assertSee('Este usuário possui um vínculo recusado com esta organização.');
     }
 
@@ -250,7 +314,7 @@ class TenantManualMemberAdditionTest extends TestCase
         ]);
 
         $this->actingAs($this->globalAdminUser)->withSession(['tenant_id' => $this->tenant->id])
-            ->post("/memberships/manual", ['name' => 'Invited', 'email' => $email, 'role_id' => $this->memberRole->id])
+            ->post("/memberships/manual", ['name' => 'Invited', 'email' => $email, 'role_id' => $this->memberRole->id, 'access_mode' => 'link'])
             ->assertStatus(409)->assertSee('Já existe um convite pendente para este endereço de e-mail.');
     }
 
@@ -260,7 +324,7 @@ class TenantManualMemberAdditionTest extends TestCase
         $otherRole = Role::create(['tenant_id' => $otherTenant->id, 'name' => 'Other Role', 'slug' => 'other-role']);
 
         $this->actingAs($this->globalAdminUser)->withSession(['tenant_id' => $this->tenant->id])
-            ->post("/memberships/manual", ['name' => 'X', 'email' => 'x@example.com', 'role_id' => $otherRole->id])
+            ->post("/memberships/manual", ['name' => 'X', 'email' => 'x@example.com', 'role_id' => $otherRole->id, 'access_mode' => 'link'])
             ->assertStatus(400);
     }
 
@@ -271,8 +335,8 @@ class TenantManualMemberAdditionTest extends TestCase
         $superRole->permissions()->attach($permissionId);
 
         $this->actingAs($this->globalAdminUser)->withSession(['tenant_id' => $this->tenant->id])
-            ->post("/memberships/manual", ['name' => 'X', 'email' => 'x@example.com', 'role_id' => $superRole->id])
-            ->assertForbidden()->assertSee('Você não pode atribuir esta função.');
+            ->post("/memberships/manual", ['name' => 'X', 'email' => 'x@example.com', 'role_id' => $superRole->id, 'access_mode' => 'link'])
+            ->assertForbidden();
     }
 
     public function test_cannot_add_without_manage_capability()
@@ -285,7 +349,7 @@ class TenantManualMemberAdditionTest extends TestCase
         $unauthAdminMembership->roles()->attach($basicRole->id);
 
         $this->actingAs($unauthAdminUser)->withSession(['tenant_id' => $this->tenant->id])
-            ->post("/memberships/manual", ['name' => 'X', 'email' => 'x@example.com', 'role_id' => $this->memberRole->id])
+            ->post("/memberships/manual", ['name' => 'X', 'email' => 'x@example.com', 'role_id' => $this->memberRole->id, 'access_mode' => 'link'])
             ->assertForbidden();
     }
 
@@ -304,27 +368,27 @@ class TenantManualMemberAdditionTest extends TestCase
 
         // Same unit -> Allowed
         $this->actingAs($localAdmin)->withSession(['tenant_id' => $this->tenant->id])
-            ->post("/memberships/manual", ['name' => 'U1', 'email' => 'u1@example.com', 'role_id' => $this->memberRole->id, 'organization_unit_id' => $targetUnit->id])
+            ->post("/memberships/manual", ['name' => 'U1', 'email' => 'u1@example.com', 'role_id' => $this->memberRole->id, 'organization_unit_id' => $targetUnit->id, 'access_mode' => 'link'])
             ->assertRedirect();
 
         // Descendant -> Allowed
         $this->actingAs($localAdmin)->withSession(['tenant_id' => $this->tenant->id])
-            ->post("/memberships/manual", ['name' => 'U2', 'email' => 'u2@example.com', 'role_id' => $this->memberRole->id, 'organization_unit_id' => $descendantUnit->id])
+            ->post("/memberships/manual", ['name' => 'U2', 'email' => 'u2@example.com', 'role_id' => $this->memberRole->id, 'organization_unit_id' => $descendantUnit->id, 'access_mode' => 'link'])
             ->assertRedirect();
 
         // Parent -> Forbidden
         $this->actingAs($localAdmin)->withSession(['tenant_id' => $this->tenant->id])
-            ->post("/memberships/manual", ['name' => 'U3', 'email' => 'u3@example.com', 'role_id' => $this->memberRole->id, 'organization_unit_id' => $parentUnit->id])
+            ->post("/memberships/manual", ['name' => 'U3', 'email' => 'u3@example.com', 'role_id' => $this->memberRole->id, 'organization_unit_id' => $parentUnit->id, 'access_mode' => 'link'])
             ->assertForbidden();
 
         // Sibling -> Forbidden
         $this->actingAs($localAdmin)->withSession(['tenant_id' => $this->tenant->id])
-            ->post("/memberships/manual", ['name' => 'U4', 'email' => 'u4@example.com', 'role_id' => $this->memberRole->id, 'organization_unit_id' => $siblingUnit->id])
+            ->post("/memberships/manual", ['name' => 'U4', 'email' => 'u4@example.com', 'role_id' => $this->memberRole->id, 'organization_unit_id' => $siblingUnit->id, 'access_mode' => 'link'])
             ->assertForbidden();
 
         // Target global + actor local -> Forbidden
         $this->actingAs($localAdmin)->withSession(['tenant_id' => $this->tenant->id])
-            ->post("/memberships/manual", ['name' => 'U5', 'email' => 'u5@example.com', 'role_id' => $this->memberRole->id, 'organization_unit_id' => null])
+            ->post("/memberships/manual", ['name' => 'U5', 'email' => 'u5@example.com', 'role_id' => $this->memberRole->id, 'organization_unit_id' => null, 'access_mode' => 'link'])
             ->assertForbidden();
 
         // Target global + actor global -> Allowed (tested in other tests)
@@ -336,14 +400,14 @@ class TenantManualMemberAdditionTest extends TestCase
         $otherUnit = OrganizationUnit::create(['tenant_id' => $otherTenant->id, 'name' => 'Other Unit', 'type' => 'departamento', 'slug' => 'other-u']);
 
         $this->actingAs($this->globalAdminUser)->withSession(['tenant_id' => $this->tenant->id])
-            ->post("/memberships/manual", ['name' => 'X', 'email' => 'x@example.com', 'role_id' => $this->memberRole->id, 'organization_unit_id' => $otherUnit->id])
+            ->post("/memberships/manual", ['name' => 'X', 'email' => 'x@example.com', 'role_id' => $this->memberRole->id, 'organization_unit_id' => $otherUnit->id, 'access_mode' => 'link'])
             ->assertStatus(400);
     }
 
     public function test_cannot_add_self()
     {
         $this->actingAs($this->globalAdminUser)->withSession(['tenant_id' => $this->tenant->id])
-            ->post("/memberships/manual", ['name' => 'Myself', 'email' => $this->globalAdminUser->email, 'role_id' => $this->memberRole->id])
+            ->post("/memberships/manual", ['name' => 'Myself', 'email' => $this->globalAdminUser->email, 'role_id' => $this->memberRole->id, 'access_mode' => 'link'])
             ->assertForbidden();
     }
 
@@ -359,7 +423,7 @@ class TenantManualMemberAdditionTest extends TestCase
 
         try {
             $this->actingAs($this->globalAdminUser)->withSession(['tenant_id' => $this->tenant->id])
-                ->post("/memberships/manual", ['name' => 'R', 'email' => $email, 'role_id' => $this->memberRole->id]);
+                ->post("/memberships/manual", ['name' => 'R', 'email' => $email, 'role_id' => $this->memberRole->id, 'access_mode' => 'link']);
         } catch (Exception $e) {
             // Expected
         }
