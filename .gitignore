@@ -37,3 +37,6 @@ patch_*
 fix_*
 query_test.php
 test_*.json
+
+# AWS Local config
+compose.aws.local.yaml
