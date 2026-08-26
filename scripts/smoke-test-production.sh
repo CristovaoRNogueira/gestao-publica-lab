@@ -58,7 +58,7 @@ for i in {1..30}; do
 done
 
 echo "🌐 Testing HTTP response on localhost ( / )..."
-HTTP_STATUS=$(curl -o /dev/null -s -w "%{http_code}\n" -H 'Host: sgpc.crnsistemas.com.br' http://127.0.0.1:80/ || true)
+HTTP_STATUS=$(curl -k -o /dev/null -s -w "%{http_code}\n" -H 'Host: sgpc.crnsistemas.com.br' https://127.0.0.1/ || true)
 
 if [ "$HTTP_STATUS" -eq 200 ] || [ "$HTTP_STATUS" -eq 301 ] || [ "$HTTP_STATUS" -eq 302 ]; then
     echo "✅ Application responded with $HTTP_STATUS on /"
@@ -68,7 +68,7 @@ else
 fi
 
 echo "🌐 Testing /login route..."
-LOGIN_STATUS=$(curl -o /dev/null -s -w "%{http_code}\n" -H 'Host: sgpc.crnsistemas.com.br' http://127.0.0.1:80/login || true)
+LOGIN_STATUS=$(curl -k -o /dev/null -s -w "%{http_code}\n" -H 'Host: sgpc.crnsistemas.com.br' https://127.0.0.1/login || true)
 if [ "$LOGIN_STATUS" -eq 200 ] || [ "$LOGIN_STATUS" -eq 301 ] || [ "$LOGIN_STATUS" -eq 302 ]; then
     echo "✅ Application responded with $LOGIN_STATUS on /login"
 else
@@ -77,7 +77,7 @@ else
 fi
 
 echo "🌐 Testing non-existent route for 404..."
-NOTFOUND_STATUS=$(curl -o /dev/null -s -w "%{http_code}\n" -H 'Host: sgpc.crnsistemas.com.br' http://127.0.0.1:80/non-existent-route-12345 || true)
+NOTFOUND_STATUS=$(curl -k -o /dev/null -s -w "%{http_code}\n" -H 'Host: sgpc.crnsistemas.com.br' https://127.0.0.1/non-existent-route-12345 || true)
 if [ "$NOTFOUND_STATUS" -eq 404 ]; then
     echo "✅ Application responded with 404 on non-existent route"
 else
