@@ -24,8 +24,8 @@ class PublicAssetsSyncTest extends TestCase
         // Assert it clears old build folder
         $this->assertStringContainsString('rm -rf /shared_public/build', $composeConfig);
 
-        // Assert it copies files from the image
-        $this->assertStringContainsString('cp -a /workspaces/gestao-publica-lab/public/. /shared_public/', $composeConfig);
+        // Assert it copies files from the static directory outside of VOLUME
+        $this->assertStringContainsString('cp -a /opt/sgpc-public/. /shared_public/', $composeConfig);
 
         // Assert it creates symlink using relative path or pointing to storage safely
         $this->assertStringContainsString('ln -snf ../storage/app/public /shared_public/storage', $composeConfig);

@@ -107,7 +107,7 @@ services:
       dockerfile: docker/workspace/Dockerfile.prod
     command: >
       sh -c "rm -rf /shared_public/build &&
-             cp -a /workspaces/gestao-publica-lab/public/. /shared_public/ &&
+             cp -a /opt/sgpc-public/. /shared_public/ &&
              chown -R 33:33 /workspaces/gestao-publica-lab/storage/app/public &&
              ln -snf ../storage/app/public /shared_public/storage &&
              chown -h 33:33 /shared_public/storage"

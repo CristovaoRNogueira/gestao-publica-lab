@@ -56,6 +56,11 @@ RUN pnpm install --frozen-lockfile \
 RUN chown -R www-data:www-data /workspaces/gestao-publica-lab \
     && chmod -R 775 storage bootstrap/cache
 
+# Create a static copy of public assets outside of the VOLUME for storage-init
+RUN mkdir -p /opt/sgpc-public \
+    && cp -a /workspaces/gestao-publica-lab/public/. /opt/sgpc-public/ \
+    && chown -R www-data:www-data /opt/sgpc-public
+
 USER www-data
 
 # Share public directory via volume (useful for nginx)
